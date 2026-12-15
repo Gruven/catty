@@ -109,7 +109,34 @@ test('rebuilding a released model restores the coat without rerolling its mud', 
   assert.equal(restored.field.wet, 0)
 })
 
-test('each breed reacts to face contact and can be foamed, rinsed and dried from several sides', () => {
+function checkCheeks(cat, name) {
+  const fur = cat.root.children.find(
+    (o) => o.isMesh && o !== cat.surface && o.material === cat.surface.material,
+  )
+  const { position, normal, strand, headPart } = fur.geometry.attributes
+  const toHead = cat.eyes[0].parent.matrix.clone().invert()
+  const root = new T.Vector3(),
+    hair = new T.Vector3(),
+    outward = new T.Vector3()
+  const count = [0, 0],
+    total = [0, 0]
+  // Every third vertex is a tip. Recover its root and compare matching patches
+  // on the two cheeks, allowing for the random lengths of individual hairs.
+  for (let i = 2; i < position.count; i += 3) {
+    if (!headPart.getX(i)) continue
+    hair.fromBufferAttribute(strand, i)
+    root.fromBufferAttribute(position, i).sub(hair).applyMatrix4(toHead)
+    if (Math.abs(root.x) < 0.45 || Math.abs(root.y) > 0.25 || root.z < 0) continue
+    const side = root.x > 0 ? 1 : 0
+    count[side]++
+    total[side] += hair.length()
+    assert.ok(outward.fromBufferAttribute(normal, i).dot(hair) > 0.005, name + ' buried tip')
+  }
+  const [left, right] = total.map((length, i) => length / count[i])
+  assert.ok(Math.abs(left - right) < Math.max(left, right) * 0.08, name + ' uneven cheeks')
+}
+
+test('each breed has even cheek fur, reacts to face contact and can be washed and dried', () => {
   const camera = new T.PerspectiveCamera(39, 1.3, 0.05, 60)
   const ray = new T.Raycaster()
   camera.position.set(0, 1.52 + 8.5 * Math.sin(0.219), 8.5 * Math.cos(0.219))
@@ -118,6 +145,7 @@ test('each breed reacts to face contact and can be foamed, rinsed and dried from
   for (const i of cats.keys()) {
     let roll = 0
     const cat = makeCat(i, () => roll)
+    checkCheeks(cat, cats[i].name)
     const baseline = cat.field.initialCoverage
     roll = 0.5
     cat.field.reset()

@@ -473,6 +473,10 @@ export function makeCat(id, roll = Math.random, savedField) {
   skin.setAttribute('strand', new T.BufferAttribute(new Float32Array(position.count * 3), 3))
   const surface = mesh(root, skin, material)
   // Sample the surface by area to grow tapered guard hairs across every join.
+  const toHead = head.matrix.clone().invert()
+  const local = vec()
+  const ruff = desc.mane ?? (build === 'coon' ? 1.45 : 1)
+  const coatLength = 0.073 * desc.fluff
   const idx = skin.index.array,
     verts = [],
     tints = [],
@@ -494,6 +498,7 @@ export function makeCat(id, roll = Math.random, savedField) {
     A.fromBufferAttribute(position, ia)
     B.fromBufferAttribute(position, ib).sub(A)
     C.fromBufferAttribute(position, ic).sub(A)
+    const headPart = skin.attributes.headPart.getX(ia)
     const count = Math.floor(D.crossVectors(B, C).length() * 1470 + random())
     for (let j = 0; j < count; j++) {
       let u = random(),
@@ -511,24 +516,41 @@ export function makeCat(id, roll = Math.random, savedField) {
       P.copy(A).addScaledVector(B, u).addScaledVector(C, v)
       blend(N, normal).normalize()
       blend(F, color).multiplyScalar(0.77 + 0.42 * random())
-      const short = (P.z > 1.31 && P.y > 1.8 + offset) || (P.z > 0 && P.y > 2.42 + offset)
-      const mane =
-        P.z > 0.56 && P.y > 1.3 + offset && P.y < 2.1 + offset
-          ? (desc.mane ?? (build === 'coon' ? 1.45 : 1))
-          : build === 'angora' && P.z < -1.5
-            ? 1.95
-            : 1
-      const len = (short ? 0.037 : 0.073 * desc.fluff * mane) * (0.45 + random() * 0.83)
+      const variation = 0.45 + random() * 0.83
       D.set(random() - 0.5, random() - 0.5, random() - 0.5)
         .cross(N)
         .normalize()
         .multiplyScalar(0.004 + 0.005 * random())
-      E.copy(N).multiplyScalar(len * 0.68)
-      E.y -= len * 0.53
-      E.z -= P.y > 1 ? len * 0.52 : 0
-      E.x += len * (random() - 0.5) * 0.51
+      const jitter = (random() - 0.5) * 0.51
+      if (headPart) {
+        // The head is turned and scaled. Groom both cheeks in the same local
+        // frame, with a gradual transition from the muzzle to the ruff.
+        const { x, y, z } = local.copy(P).applyMatrix4(toHead)
+        const cheek = smooth(0.31, 0.65, abs(x)) * (1 - smooth(0.06, 0.5, y))
+        const jaw = (1 - smooth(-0.56, -0.13, y)) * (1 - smooth(0.19, 0.54, z))
+        const fringe = max(cheek, jaw, 1 - smooth(-0.42, 0, z))
+        const close = (0.03 + 0.014 * desc.fluff) * (1 - 0.63 * smooth(0.32, 0.55, z))
+        const len = T.MathUtils.lerp(close, coatLength * Math.sqrt(ruff), fringe)
+        // Comb away from the nose. Keep an outward component even where the
+        // sweep would otherwise send the tip back under the skin.
+        E.set(x * 0.92 + jitter, smooth(-0.22, 0.32, y) - 0.59, -0.72)
+          .applyQuaternion(head.quaternion)
+          .addScaledVector(N, 0.67 - E.dot(N))
+          .multiplyScalar(len * variation)
+      } else {
+        const mane =
+          P.z > 0.56 && P.y > 1.3 + offset && P.y < 2.1 + offset
+            ? ruff
+            : build === 'angora' && P.z < -1.5
+              ? 1.95
+              : 1
+        const len = coatLength * mane * variation
+        E.copy(N).multiplyScalar(len * 0.68)
+        E.y -= len * 0.53
+        E.z -= P.y > 1 ? len * 0.52 : 0
+        E.x += len * jitter
+      }
       P.addScaledVector(N, -0.005)
-      const headPart = skin.attributes.headPart.getX(ia)
       heads.push(headPart, headPart, headPart)
       strand.push(0, 0, 0, 0, 0, 0, E.x, E.y, E.z)
       verts.push(
