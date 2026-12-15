@@ -153,7 +153,7 @@ h1 img {
     drop-shadow(0 -0.06em white);
 }
 h1 span:before {
-  content: 'Котомойка';
+  content: attr(data-text);
   position: absolute;
   z-index: -1;
   -webkit-text-stroke: 0.225em white;
@@ -364,5 +364,27 @@ a:active .play {
   }
   .scene img {
     transform: scale(1);
+  }
+}
+h1 span {
+  white-space: nowrap;
+}
+.info {
+  margin-bottom: auto;
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  main {
+    padding-top: max(4.4rem, 60px);
+  }
+  h1 {
+    font-size: min(3.18rem, 9.5vw);
+  }
+  .info {
+    margin-bottom: 0;
+  }
+}
+@media (max-width: 440px) {
+  :is(html:lang(ba), html:lang(tt), html:lang(kk)) h1 {
+    font-size: 8.3vw;
   }
 }

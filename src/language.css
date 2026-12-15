@@ -1,0 +1,132 @@
+@import '@fontsource/nunito/cyrillic-ext-900.css';
+@import '@fontsource/nunito/latin-900.css';
+@import '@fontsource/m-plus-rounded-1c/cyrillic-ext-900.css';
+@import '@fontsource/m-plus-rounded-1c/latin-900.css';
+#language img,
+#languages img {
+  width: 58%;
+  aspect-ratio: 4/3;
+  object-fit: cover;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px #49435720,
+    0 1px 3px #553b4220;
+}
+#languages {
+  font:
+    900 clamp(14px, 2vmin, 18px)/1.25 Nunito,
+    sans-serif;
+  color: #553b42;
+  background: #fffdfa;
+  text-align: center;
+  border: none;
+  border-radius: 1.8em;
+  width: min(94vw, 29em);
+  max-width: none;
+  padding: 1.25em;
+  max-height: 92dvh;
+  box-shadow:
+    0 5px #c7e4eb,
+    0 14px 40px #12476544;
+  overscroll-behavior: contain;
+}
+#languages::backdrop {
+  background: #183c5b88;
+  backdrop-filter: blur(4px);
+}
+#languages h2 {
+  font: inherit;
+  font-size: 1.4em;
+  color: inherit;
+  text-shadow: none;
+  margin: 0 0 0.8em;
+  display: block;
+}
+#languages .choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55em;
+}
+#languages button,
+body[data-page='home'] #language {
+  font: inherit;
+  color: inherit;
+  background: #fff;
+  border: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#languages button {
+  width: auto;
+  height: auto;
+  border-radius: 1em;
+  box-shadow: none;
+}
+#languages .choices button {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.65em;
+  background: #f0f5f7;
+  border: 2px solid transparent;
+  padding: 0.82em 0.65em;
+  min-height: 46px;
+}
+#languages img {
+  width: 1.88em;
+  flex-shrink: 0;
+}
+#languages .choices button[aria-pressed='true'] {
+  border-color: #ff719a;
+  background: #fff0f5;
+  color: #c53265;
+}
+#languages button:hover {
+  color: #b72956;
+  background: #ffe5ee;
+}
+#languages button:focus-visible,
+#language:focus-visible {
+  outline: 3px solid #009c98;
+  outline-offset: 2px;
+}
+#languages .dismiss {
+  position: absolute;
+  top: 0.33em;
+  right: 0.42em;
+  font-size: 1.6em;
+  background: transparent;
+  width: 1.6em;
+  height: 1.6em;
+  padding: 0;
+}
+body[data-page='home'] #language {
+  position: absolute;
+  top: max(12px, 3vh);
+  right: 3vw;
+  width: clamp(40px, 6vmin, 58px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  box-shadow:
+    0 4px #d9e8ed,
+    0 8px 18px #33537438;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  z-index: 1;
+}
+@media (max-width: 400px) {
+  #languages {
+    padding: 1em 0.65em;
+  }
+  #languages .choices {
+    gap: 0.4em;
+  }
+  #languages .choices button {
+    padding: 0.78em 0.35em;
+    gap: 0.4em;
+  }
+  #languages img {
+    width: 1.55em;
+  }
+}

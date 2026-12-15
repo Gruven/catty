@@ -504,3 +504,90 @@ nav .turn {
     font-size: 0.76em;
   }
 }
+.cats .identity {
+  min-width: 9em;
+  max-width: 13.6em;
+}
+.identity small,
+#portraits small {
+  overflow-wrap: anywhere;
+}
+dialog h2 {
+  padding-inline: 0.94em;
+}
+@media (max-width: 950px), (max-aspect-ratio: 11/10) {
+  header a {
+    margin-right: 0;
+  }
+  header #sound {
+    margin-right: auto;
+  }
+  .progress {
+    left: 50%;
+    width: min(29em, calc(94vw - 14em));
+  }
+}
+@media (max-width: 560px) {
+  header {
+    gap: 0.28em;
+  }
+  header a,
+  header button {
+    width: 2.46em;
+    height: 2.46em;
+  }
+  #help {
+    font-size: 1.4em;
+    width: 1.76em;
+    height: 1.76em;
+  }
+  .progress {
+    width: calc(94vw - 11.1em);
+    padding-inline: 0.55em;
+    gap: 0.3em;
+  }
+  .stat {
+    font-size: clamp(10px, 2.7vw, 12px);
+    text-align: center;
+    min-width: 0;
+  }
+  output {
+    float: none;
+    display: block;
+    margin: 0;
+  }
+  .cats {
+    top: calc(2vh + 5.32em);
+  }
+}
+@media (max-width: 370px) {
+  header {
+    font-size: 12.5px;
+  }
+  .stat {
+    font-size: 9px;
+  }
+}
+@media (max-height: 570px) and (min-width: 701px) {
+  header a {
+    margin-right: auto;
+  }
+  header #sound {
+    margin-right: 0;
+  }
+  .progress {
+    left: 55%;
+    width: min(28em, 38vw);
+  }
+  .cats {
+    font-size: 0.77em;
+  }
+  .cats .identity {
+    max-width: 11em;
+  }
+}
+@media (max-width: 370px) {
+  :is(html:lang(uk), html:lang(be), html:lang(ja)) footer nav button {
+    font-size: 3.05vw;
+  }
+}

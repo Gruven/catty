@@ -11,35 +11,45 @@
     <link rel="icon" href="/src/paw.png" />
     <link rel="stylesheet" href="/src/home.css" />
   </head>
-  <body>
+  <body data-page="home">
     <div class="sky" aria-hidden="true">
       <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
     </div>
+    <button id="language" aria-haspopup="dialog" aria-controls="languages"><img alt="" /></button>
     <main>
       <h1>
         <img src="/src/paw.png" alt="" /><span>Кото<b>мойка</b></span>
       </h1>
-      <h2><img src="/src/stars.png" alt="" />Выбери игру<img src="/src/stars.png" alt="" /></h2>
-      <nav aria-label="Игры">
+      <h2 data-i18n="home">
+        <img src="/src/stars.png" alt="" />Выбери игру<img src="/src/stars.png" alt="" />
+      </h2>
+      <nav data-label="home" aria-label="Игры">
         <a href="./classic/">
           <div class="scene">
-            <img src="/src/classic.webp" alt="Рыжий котёнок в ванне с пеной и жёлтой уточкой" />
+            <img
+              src="/src/classic.webp"
+              data-alt="classicAlt"
+              alt="Рыжий котёнок в ванне с пеной и жёлтой уточкой"
+            />
           </div>
           <div class="info">
-            <h3>Пенная ванна</h3>
-            <p>Намыль, смой, высуши и расчеши</p>
+            <h3 data-i18n="classic">Пенная ванна</h3>
+            <p data-i18n="classicTag">Намыль, смой, высуши и расчеши</p>
           </div>
-          <span class="play">Играть</span>
+          <span class="play" data-i18n="play">Играть</span>
         </a>
         <a href="./garden/">
-          <div class="scene"><img src="/src/garden.webp" alt="Полосатая кошка под струёй воды в саду" /></div>
-          <div class="info">
-            <h3>Летний душ</h3>
-            <p>Смой грязь из шланга со всех сторон</p>
+          <div class="scene">
+            <img src="/src/garden.webp" data-alt="gardenAlt" alt="Полосатая кошка под струёй воды в саду" />
           </div>
-          <span class="play">Играть</span>
+          <div class="info">
+            <h3 data-i18n="garden">Летний душ</h3>
+            <p data-i18n="gardenTag">Смой грязь из шланга со всех сторон</p>
+          </div>
+          <span class="play" data-i18n="play">Играть</span>
         </a>
       </nav>
     </main>
+    <script type="module" src="/src/i18n.js"></script>
   </body>
 </html>

@@ -1,3 +1,4 @@
+import { text } from './i18n'
 import * as T from 'three'
 import { bakeRoom, duck, suds } from './bath'
 import { kitten, cacheCoat } from './cat'
@@ -10,8 +11,7 @@ const $ = (s) => document.querySelector(s)
 const canvas = $('#game'),
   probe = document.createElement('canvas').getContext('webgl2')
 if (!probe) {
-  $('#loading').textContent =
-    'Для игры нужен браузер с поддержкой WebGL 2. Включите аппаратное ускорение и обновите страницу.'
+  $('#loading').textContent = text.webgl
   throw new Error('WebGL 2 unavailable')
 }
 const info = probe?.getExtension('WEBGL_debug_renderer_info')

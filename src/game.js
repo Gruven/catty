@@ -1,3 +1,4 @@
+import { text, format, onLanguageChange } from './i18n'
 import { spots, cats } from './cat'
 import { tone, chime, enabled, toggle, prepareAudio, playToolSound, stopToolSound } from './audio'
 import { haptics } from './haptics'
@@ -5,15 +6,10 @@ import { startRound, applyTool, onCat, nextTool, nearestSpot, catNavigation } fr
 
 const $ = (s) => document.querySelector(s)
 const buttons = [...document.querySelectorAll('.tools button')]
-const prompts = ['Намыль пятнышки', 'Смой пену', 'Высуши капли', 'Расчеши там, где звёздочки']
-const tips = [
-  'Сначала намыль это пятнышко',
-  'Здесь пора смыть пену',
-  'Здесь пора высушить шёрстку',
-  'Здесь пора взять щётку',
-]
+const prompts = ['soap', 'rinse', 'dry', 'comb']
+const tips = ['soapHere', 'rinseHere', 'dryHere', 'combHere']
 const meters = buttons.map((button) => button.appendChild(document.createElement('span')))
-const names = buttons.map((button) => button.textContent.trim())
+const toolName = (i) => text[buttons[i].dataset.i18n]
 const dialog = $('dialog')
 const fresh = () => startRound(spots)
 export function game(canvas, camera, change, playDuck) {
@@ -30,7 +26,7 @@ export function game(canvas, camera, change, playDuck) {
     $('.switch').style.visibility = text ? 'hidden' : ''
     if (text) hintTimeout = setTimeout(() => hint(), duration)
   }
-  function update() {
+  function update(refreshLabels = false) {
     const { tasks, tool } = state
     const p = Math.floor(25 * tasks.reduce((sum, task) => sum + task.fraction, 0))
     $('output').textContent = p + '%'
@@ -39,21 +35,21 @@ export function game(canvas, camera, change, playDuck) {
       const percent = Math.floor(tasks[i].fraction * 100)
       const active = String(!state.done && tool === i)
       if (b.getAttribute('aria-pressed') !== active) b.setAttribute('aria-pressed', active)
-      if (meters[i].style.getPropertyValue('--filled') === percent + '%') return
+      if (!refreshLabels && meters[i].style.getPropertyValue('--filled') === percent + '%') return
       b.classList.toggle('checked', percent === 100)
-      b.setAttribute('aria-label', names[i] + ', ' + percent + '%')
+      b.setAttribute('aria-label', toolName(i) + ', ' + percent + '%')
       meters[i].style.setProperty('--filled', percent + '%')
     })
   }
   function updateNavigation() {
     navigation = catNavigation(rounds, id)
     $('.switch').classList.toggle('highlight', navigation.highlight)
-    $('#name').textContent = cats[id].name
+    $('#name').textContent = text.classicNames[id]
     $('#number').textContent = state.done
-      ? 'Чистых ' + navigation.clean + ' из ' + cats.length
+      ? format('count', { n: navigation.clean, total: cats.length })
       : id + 1 + ' / ' + cats.length
-    $('#prev').setAttribute('aria-label', 'Предыдущий котик — ' + cats[navigation.previous].name)
-    $('#next').setAttribute('aria-label', 'Следующий котик — ' + cats[navigation.next].name)
+    $('#prev').setAttribute('aria-label', text.previous + ' — ' + text.classicNames[navigation.previous])
+    $('#next').setAttribute('aria-label', text.next + ' — ' + text.classicNames[navigation.next])
   }
   function showCat(index) {
     if (dialog.open) dialog.close()
@@ -74,11 +70,9 @@ export function game(canvas, camera, change, playDuck) {
     if (win && !navigation.finished) return
     stop()
     hint()
-    $('dialog h2').textContent = win ? 'Все котики сияют!' : 'Как играть'
-    $('#description').textContent = win
-      ? 'Все ' + cats.length + ' котиков чистые и пушистые. Спасибо за заботу!'
-      : 'Выбери любое пятнышко. Намыль его губкой, смой пену душем, высуши капли феном и проведи щёткой по звёздочке. Можешь менять инструменты и переходить к другим пятнышкам в любой момент.'
-    $('#ok').textContent = win ? 'Играть снова' : 'Играть'
+    $('dialog h2').textContent = win ? text.win : text.help
+    $('#description').textContent = win ? format('thanks', { total: cats.length }) : text.classicHelp
+    $('#ok').textContent = win ? text.again : text.play
     $('#ok').onclick = win ? restart : () => dialog.close()
     if (!dialog.open) dialog.showModal()
   }
@@ -96,7 +90,7 @@ export function game(canvas, camera, change, playDuck) {
   })
   $('#sound').onclick = () => {
     toggle()
-    $('#sound').setAttribute('aria-label', enabled ? 'Выключить звук' : 'Включить звук')
+    $('#sound').setAttribute('aria-label', enabled ? text.soundOff : text.soundOn)
     $('#waves').setAttribute('d', enabled ? 'M16 9q2 3 0 6M19 6q5 6 0 12' : 'M16 10l5 5M21 10l-5 5')
   }
   const vibration = haptics(navigator)
@@ -105,7 +99,7 @@ export function game(canvas, camera, change, playDuck) {
   vibrationButton.onclick = () => {
     const on = vibration.toggle()
     vibrationButton.setAttribute('aria-pressed', String(on))
-    vibrationButton.title = on ? 'Выключить вибрацию' : 'Включить вибрацию'
+    vibrationButton.title = on ? text.vibrateOff : text.vibrateOn
   }
   function stopFeedback() {
     stopToolSound()
@@ -120,8 +114,8 @@ export function game(canvas, camera, change, playDuck) {
     state.tool = i
     tone(461 + i * 52, 0.12)
     const ready = spots.map((_, spot) => nextTool(state, spot))
-    if (ready.includes(i)) hint(prompts[i], 1200)
-    else hint('Сейчас подойдёт «' + names[Math.max(...ready)] + '»', 1400)
+    if (ready.includes(i)) hint(text[prompts[i]], 1200)
+    else hint(format('suggest', { tool: toolName(Math.max(...ready)) }), 1400)
     update()
   }
   buttons.forEach((button, i) => {
@@ -148,7 +142,7 @@ export function game(canvas, camera, change, playDuck) {
         const index = nearestSpot(spots, x, y)
         if (index !== -1) {
           const needed = nextTool(state, index)
-          hint(needed < 0 ? 'Тут уже чисто!' : tips[needed])
+          hint(needed < 0 ? text.cleanHere : text[tips[needed]])
         }
       }
       return false
@@ -162,7 +156,7 @@ export function game(canvas, camera, change, playDuck) {
         updateNavigation()
         if (navigation.finished) pop(true)
       } else {
-        hint(names[tool] + ' ✓  Выбери другой инструмент', 1700)
+        hint(format('doneTool', { tool: toolName(tool) }), 1700)
       }
     } else {
       playToolSound(tool)
@@ -238,13 +232,22 @@ export function game(canvas, camera, change, playDuck) {
   })
   window.addEventListener('blur', stop)
   window.addEventListener('keydown', (e) => {
-    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return
+    if ($('dialog[open]') || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'ArrowRight') showCat(navigation.next)
     if (e.key === 'ArrowLeft') showCat(navigation.previous)
     if (/^[1-4]$/.test(e.key)) buttons[+e.key - 1].click()
   })
-  updateNavigation()
-  update()
+  function refreshLanguage() {
+    hint()
+    updateNavigation()
+    $('#sound').setAttribute('aria-label', enabled ? text.soundOff : text.soundOn)
+    vibrationButton.title =
+      vibrationButton.getAttribute('aria-pressed') === 'true' ? text.vibrateOff : text.vibrateOn
+    update(true)
+  }
+  $('#language').addEventListener('click', stop)
+  onLanguageChange(refreshLanguage)
+  refreshLanguage()
   return function tick(dt) {
     if (pointer.down && !wash(pointer.x, pointer.y, dt * 1.713)) stopFeedback()
     return { state, pointer }

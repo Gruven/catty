@@ -1,3 +1,4 @@
+import { text, format, onLanguageChange } from '../i18n'
 import * as T from 'three'
 import { makeCat, cats } from './cat'
 import { gardenView } from './garden'
@@ -14,7 +15,7 @@ const canvas = $('canvas'),
   dialog = $('dialog')
 const gl = canvas.getContext('webgl2', { antialias: true, alpha: false })
 if (!gl) {
-  $('#load').textContent = 'Для игры нужен браузер с поддержкой WebGL 2.'
+  $('#load').textContent = text.webgl
   throw new Error('WebGL 2 unavailable')
 }
 const renderer = new T.WebGLRenderer({ canvas, context: gl })
@@ -74,21 +75,14 @@ function stop() {
 }
 function guidance() {
   const field = cat.field
-  if (completed) return 'Чисто и сухо! Выбери другого котика'
-  if (mode === TURN) return 'Веди пальцем, чтобы повернуть котика'
-  if (field.percent === 100 && field.foam === 0)
-    return mode === DRYER ? 'Высуши мокрую шерсть со всех сторон' : 'Теперь высуши котика феном'
-  if (mode === DRYER)
-    return field.percent === 100 ? 'Сначала смой пену водой' : 'На шёрстке ещё осталась грязь'
-  if (mode === FOAM)
-    return field.foam > 75
-      ? 'Теперь смой пену водой'
-      : field.foam > 22
-        ? 'Поверни котика и намыль другой бок'
-        : 'Покрой котика пеной'
-  if (field.percent === 100) return 'Смой остатки пены'
-  if (!field.foam) return 'С пеной в 10 раз быстрее'
-  return field.percent > 35 ? 'Поверни котика, чтобы найти грязь' : 'Смывай пену вместе с грязью'
+  if (completed) return text.dryDone
+  if (mode === TURN) return text.rotate
+  if (field.percent === 100 && field.foam === 0) return mode === DRYER ? text.dryAll : text.dryNow
+  if (mode === DRYER) return field.percent === 100 ? text.rinseFirst : text.stillDirty
+  if (mode === FOAM) return field.foam > 75 ? text.rinseNow : field.foam > 22 ? text.otherSide : text.cover
+  if (field.percent === 100) return text.residue
+  if (!field.foam) return text.faster
+  return field.percent > 35 ? text.find : text.rinseDirt
 }
 function select(i) {
   stop()
@@ -107,10 +101,10 @@ function update(switched = false) {
   completed = field.done
   const readings = [field.foam, field.percent, field.wet]
   indicators.forEach(({ output, bar }, i) => {
-    const text = readings[i] + '%'
-    if (output.textContent === text) return
-    output.textContent = text
-    bar.style.width = text
+    const value = readings[i] + '%'
+    if (output.textContent === value) return
+    output.textContent = value
+    bar.style.width = value
   })
   const message = guidance()
   if ($('#hint').textContent !== message) hint(message)
@@ -119,8 +113,7 @@ function update(switched = false) {
     baths.map(({ field }) => ({ done: !!field?.done })),
     index,
   )
-  $('#next').setAttribute('aria-label', 'Следующий котик — ' + cats[navigation.next].name)
-  $('#prev').setAttribute('aria-label', 'Предыдущий котик — ' + cats[navigation.previous].name)
+  refreshIdentity()
   $('.cats').classList.toggle('won', navigation.highlight)
   $('footer').classList.toggle('won', completed)
   if (completed) {
@@ -156,12 +149,6 @@ function show(i) {
   }
   models.set(index, cat)
   scene.add(cat.root)
-  $('.cats strong').textContent = cats[index].name
-  $('.cats small').textContent = cats[index].breed
-  identity.setAttribute(
-    'aria-label',
-    `Выбрать котика. ${cats[index].name}, ${cats[index].breed}. ${index + 1} из ${cats.length}`,
-  )
   angle = -0.91
   pitch = 0.219
   turn = 0
@@ -170,14 +157,24 @@ function show(i) {
   select(bath.mode)
   update(true)
 }
-const cards = cats.map(({ name, breed }, i) => {
+function refreshIdentity() {
+  $('#next').setAttribute('aria-label', text.next + ' — ' + text.gardenNames[navigation.next])
+  $('#prev').setAttribute('aria-label', text.previous + ' — ' + text.gardenNames[navigation.previous])
+  const name = text.gardenNames[index]
+  const breed = text.breeds[index]
+  $('.cats strong').textContent = name
+  $('.cats small').textContent = breed
+  identity.setAttribute(
+    'aria-label',
+    [text.chooseCat, name, breed, index + 1 + ' / ' + cats.length].join(', '),
+  )
+}
+const cards = cats.map((_, i) => {
   const card = document.createElement('button')
   const photo = document.createElement('span')
   photo.style.backgroundPosition = `${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%`
   const label = document.createElement('strong')
-  label.textContent = name
   const subtitle = document.createElement('small')
-  subtitle.textContent = breed
   card.append(photo, label, subtitle)
   card.onclick = () => {
     roster.close()
@@ -186,16 +183,33 @@ const cards = cats.map(({ name, breed }, i) => {
   $('#portraits').append(card)
   return card
 })
+function refreshLanguage() {
+  cards.forEach((card, i) => {
+    card.querySelector('strong').textContent = text.gardenNames[i]
+    card.querySelector('small').textContent = text.breeds[i]
+  })
+  $('#sound').setAttribute('aria-label', enabled ? text.soundOff : text.soundOn)
+  if (cat) {
+    refreshIdentity()
+    hint(guidance())
+  }
+}
+$('#language').addEventListener('click', () => {
+  stop()
+  quiet()
+})
+onLanguageChange(refreshLanguage)
+refreshLanguage()
 identity.onclick = () => {
   stop()
   quiet()
-  $('#count').textContent = `Вымыто ${navigation.clean} из ${cats.length}`
+  $('#count').textContent = format('count', { n: navigation.clean, total: cats.length })
   cards.forEach((card, i) => {
     const clean = baths[i].field?.done
     card.setAttribute('aria-current', String(i === index))
     card.setAttribute(
       'aria-label',
-      [cats[i].name, cats[i].breed, clean && 'Чисто и сухо'].filter(Boolean).join(', '),
+      [text.gardenNames[i], text.breeds[i], clean && text.cleanDry].filter(Boolean).join(', '),
     )
     card.classList.toggle('clean', !!clean)
   })
@@ -210,7 +224,7 @@ $('#help').onclick = () => {
   dialog.showModal()
 }
 $('#close').onclick = $('#ok').onclick = () => dialog.close()
-$('#victory').addEventListener('cancel', () => hint('Все котики чистые! Выбери котика, чтобы начать снова'))
+$('#victory').addEventListener('cancel', () => hint(text.allDone))
 $('#again').onclick = () => {
   $('#victory').close()
   for (const bath of baths) {
@@ -223,7 +237,7 @@ $('#again').onclick = () => {
 }
 $('#sound').onclick = () => {
   toggle()
-  $('#sound').setAttribute('aria-label', enabled ? 'Выключить звук' : 'Включить звук')
+  $('#sound').setAttribute('aria-label', enabled ? text.soundOff : text.soundOn)
   $('#waves').setAttribute('d', enabled ? 'M16 9q2 3 0 6M19 6q5 6 0 12' : 'M16 10l5 5M21 10l-5 5')
   if (spraying && enabled) playToolSound(sounds[mode])
 }

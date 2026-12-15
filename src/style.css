@@ -476,3 +476,68 @@ dialog h2 {
     gap: 1.18rem;
   }
 }
+h1 span,
+#name {
+  white-space: nowrap;
+}
+#hint {
+  white-space: normal;
+  width: max-content;
+  max-width: 94vw;
+}
+#number {
+  white-space: nowrap;
+}
+dialog h2 {
+  padding-inline: 1.1em;
+}
+@media (min-aspect-ratio: 79/100) and (max-aspect-ratio: 13/10) {
+  header {
+    padding-inline: 2rem;
+  }
+  h1 {
+    font-size: 2.86rem;
+  }
+  nav {
+    gap: 0.72rem;
+  }
+  nav button,
+  .home {
+    width: 5.25rem;
+    height: 5.25rem;
+  }
+  #help {
+    font-size: 3.64rem;
+  }
+}
+@media (min-aspect-ratio: 79/100) and (max-aspect-ratio: 95/100) {
+  header h1 span {
+    display: none;
+  }
+  .progress {
+    left: 36%;
+    width: 32rem;
+  }
+}
+@media (max-aspect-ratio: 79/100) {
+  header {
+    padding-inline: 2.25rem;
+  }
+  h1 {
+    font-size: 3.25rem;
+  }
+  h1 img {
+    width: 5.7rem;
+  }
+  nav {
+    gap: 1rem;
+  }
+  nav button,
+  .home {
+    width: 6.25rem;
+    height: 6.25rem;
+  }
+  :is(:lang(ba), :lang(tt), :lang(kk), :lang(ja)) h1 {
+    font-size: 2.68rem;
+  }
+}
