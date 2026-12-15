@@ -5,26 +5,31 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Летний душ · Котомойка</title>
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="../assets/index-BY7h_tqq.js"></script>
-    <link rel="modulepreload" crossorigin href="../assets/audio-BJG9ARSH.js">
-    <link rel="stylesheet" crossorigin href="../assets/index-nAy3thTs.css">
+    <script type="module" crossorigin src="../assets/index-B5CUsBJv.js"></script>
+    <link rel="modulepreload" crossorigin href="../assets/i18n-C5bH34oY.js">
+    <link rel="modulepreload" crossorigin href="../assets/audio-NMusnXW_.js">
+    <link rel="stylesheet" crossorigin href="../assets/i18n-BjVmO1pS.css">
+    <link rel="stylesheet" crossorigin href="../assets/index-YmplQ5lP.css">
   </head>
-  <body>
-    <canvas aria-label="Котик на деревянной площадке. Удерживай, чтобы поливать водой."></canvas>
+  <body data-page="garden">
+    <canvas
+      data-label="canvas"
+      aria-label="Котик на деревянной площадке. Удерживай, чтобы поливать водой."
+    ></canvas>
     <header>
-      <a href="../" aria-label="Выбор игры" title="Выбор игры"
+      <a href="../" data-label="home" aria-label="Выбор игры" title="Выбор игры"
         ><svg viewBox="0 0 24 24"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z" /></svg
       ></a>
       <div class="progress">
-        <div class="stat" id="foam">
+        <div class="stat" id="foam" data-i18n="foam">
           Пена <output>0%</output>
           <div class="meter"><div></div></div>
         </div>
-        <div class="stat" id="clean">
+        <div class="stat" id="clean" data-i18n="clean">
           Чистота <output>0%</output>
           <div class="meter"><div></div></div>
         </div>
-        <div class="stat" id="wet">
+        <div class="stat" id="wet" data-i18n="wet">
           Влага <output>0%</output>
           <div class="meter"><div></div></div>
         </div>
@@ -35,7 +40,8 @@
           <path id="waves" d="M16 9q2 3 0 6M19 6q5 6 0 12" />
         </svg>
       </button>
-      <button id="help" aria-label="Как играть">?</button>
+      <button id="language" aria-haspopup="dialog" aria-controls="languages"><img alt="" /></button>
+      <button id="help" data-label="help" aria-label="Как играть">?</button>
     </header>
     <section class="cats">
       <button id="prev" aria-label="Предыдущий котик">
@@ -55,17 +61,17 @@
       </button>
     </section>
     <div class="rotate">
-      <button aria-label="Повернуть влево" id="left">
+      <button data-label="left" aria-label="Повернуть влево" id="left">
         <svg viewBox="0 0 32 32"><path d="M8 10C25 6 40 22 17 23H5m5-6-6 6 6 6" /></svg>
       </button>
-      <button aria-label="Повернуть вправо" id="right">
+      <button data-label="right" aria-label="Повернуть вправо" id="right">
         <svg viewBox="0 0 32 32"><path d="M8 10C25 6 40 22 17 23H5m5-6-6 6 6 6" /></svg>
       </button>
     </div>
     <footer>
       <p id="hint" role="status">Покрой котика пеной</p>
-      <nav aria-label="Управление">
-        <button aria-pressed="true">
+      <nav data-label="tools" aria-label="Управление">
+        <button data-i18n="foam" aria-pressed="true">
           <svg viewBox="0 0 36 32" class="soap">
             <circle cx="23" cy="12" r="9" fill="#ede4ff" />
             <circle cx="11" cy="20" r="8" fill="#e1faff" />
@@ -73,19 +79,19 @@
             <path stroke="white" d="M19 11q0-3 3-4M7 20q0-2 2-3" /></svg
           >Пена
         </button>
-        <button aria-pressed="false">
+        <button data-i18n="jet" aria-pressed="false">
           <svg viewBox="0 0 36 32">
             <path stroke="#e09333" stroke-width="7" d="m6 26 6-6" />
             <path d="M15 17 29 3M18 20 32 6M12 14 23 3" /></svg
           >Струя
         </button>
-        <button aria-pressed="false">
+        <button data-i18n="shower" aria-pressed="false">
           <svg viewBox="0 0 36 32">
             <path stroke="#e09333" stroke-width="7" d="m6 26 6-6" />
             <path d="M12 12 14 4M19 13 27 5M21 20 32 18M22 25l9 1M9 10V6" /></svg
           >Душ
         </button>
-        <button aria-pressed="false">
+        <button data-i18n="dryer" aria-pressed="false">
           <svg viewBox="0 0 36 32" class="blow">
             <path fill="#fcb398" d="M9 16h6l2 13h-6Z" />
             <path fill="#ffb193" d="M24 7 11 4a8 8 0 1 0 0 16l13-3Z" />
@@ -93,36 +99,38 @@
             <path d="M29 9h3m-3 6h4" /></svg
           >Фен
         </button>
-        <button aria-pressed="false" class="turn">
+        <button data-i18n="turn" aria-pressed="false" class="turn">
           <svg viewBox="0 0 36 32"><path d="M6 17c0-15 24-15 24 0S7 32 6 17m-4 5 4-6 7 3" /></svg>Поворот
         </button>
       </nav>
     </footer>
     <dialog>
-      <button id="close" aria-label="Закрыть">×</button>
-      <h2>Как играть</h2>
-      <p>
+      <button id="close" data-label="close" aria-label="Закрыть">×</button>
+      <h2 data-i18n="help">Как играть</h2>
+      <p data-i18n="gardenHelp">
         Нанеси пену на шерсть. С пеной грязь смывается в 10 раз быстрее! Выбери «Струю» для пятен или «Душ»
         для целого бока. Смой всю пену и высуши мокрую шерсть феном.
       </p>
-      <p>
+      <p data-i18n="turnHelp">
         Чтобы заглянуть за спину, выбери «Поворот» и веди пальцем по экрану. Можно также вращать двумя
         пальцами или правой кнопкой мыши. Своди и разводи пальцы или крути колёсико для приближения.
       </p>
-      <p>Нажми на имя котика, чтобы выбрать другого по портрету. Можно вернуться и продолжить купание.</p>
-      <button id="ok">Понятно</button>
+      <p data-i18n="pickHelp">
+        Нажми на имя котика, чтобы выбрать другого по портрету. Можно вернуться и продолжить купание.
+      </p>
+      <button id="ok" data-i18n="ok">Понятно</button>
     </dialog>
     <dialog id="roster" aria-labelledby="roster-title">
-      <button id="dismiss" aria-label="Закрыть">×</button>
-      <h2 id="roster-title">Выбери котика</h2>
+      <button id="dismiss" data-label="close" aria-label="Закрыть">×</button>
+      <h2 id="roster-title" data-i18n="chooseCat">Выбери котика</h2>
       <p id="count"></p>
       <div id="portraits"></div>
     </dialog>
     <dialog id="victory">
-      <h2>Все котики чистые и сухие!</h2>
-      <p>Теперь можно греться на солнышке.</p>
-      <button id="again">Играть снова</button>
+      <h2 data-i18n="gardenWin">Все котики чистые и сухие!</h2>
+      <p data-i18n="sunshine">Теперь можно греться на солнышке.</p>
+      <button id="again" data-i18n="again">Играть снова</button>
     </dialog>
-    <div id="load">Подключаем шланг…</div>
+    <div id="load" data-i18n="connect">Подключаем шланг…</div>
   </body>
 </html>
