@@ -133,12 +133,21 @@ output {
   background: linear-gradient(#fff6, transparent), var(--bar);
   transition: width 0.14s;
 }
-.identity {
+.cats .identity {
+  position: relative;
   display: grid;
+  width: auto;
+  height: auto;
   text-align: center;
   min-width: 9em;
-  padding: 0.35em 0;
+  padding: 0.35em 1.7em 0.35em 0.5em;
   gap: 0.03em;
+}
+.identity svg {
+  position: absolute;
+  width: 1.08em;
+  right: 0.27em;
+  color: #0a9b9d;
 }
 .identity small {
   font-size: 0.77em;
@@ -225,7 +234,7 @@ footer.won #hint,
 .cats.won {
   box-shadow: 0 0 1.35em #fffb9a;
 }
-.cats.won button {
+.cats.won button:not(.identity) {
   background: var(--pink);
   color: white;
 }
@@ -241,7 +250,8 @@ dialog::backdrop {
   background: #183c5b88;
   backdrop-filter: blur(4px);
 }
-#close {
+#close,
+#dismiss {
   position: absolute;
   right: 0.4em;
   top: 0.4em;
@@ -397,7 +407,100 @@ nav .turn {
     font-size: 0.82em;
     top: calc(2vh + 4.2em);
   }
-  .identity {
-    padding: 0.12em 0;
+  .cats .identity {
+    padding-block: 0.12em;
+  }
+}
+
+#roster {
+  width: min(94vw, 37em);
+  max-width: none;
+  max-height: 92dvh;
+  font-size: clamp(14px, 2.15vmin, 18px);
+  padding: 1.1em 1.25em 1.4em;
+  border-radius: 1.8em;
+  overscroll-behavior: contain;
+}
+#roster h2 {
+  font: 900 1.5em 'M PLUS Rounded 1c';
+  margin: 0;
+}
+#count {
+  color: #087f77;
+  margin: 0.25em auto 1em;
+  font-size: 0.91em;
+}
+#portraits {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55em;
+}
+#portraits button {
+  position: relative;
+  width: auto;
+  height: auto;
+  padding: 0.36em 0.1em 0.5em;
+  border: 2px solid transparent;
+  border-radius: 1.2em;
+  box-shadow: none;
+  align-content: start;
+  background: #f3f6f7;
+  gap: 0.15em;
+}
+#portraits button:hover,
+#portraits button[aria-current='true'] {
+  border-color: var(--pink);
+  background: #fff1f4;
+}
+#portraits button:focus-visible {
+  outline: 3px solid #0da7aa;
+}
+#portraits span {
+  width: clamp(4em, 12.3vh, 6em);
+  aspect-ratio: 1;
+  background: #c9eeeb url('./portraits.webp') no-repeat;
+  background-size: 400% 300%;
+  border-radius: 50%;
+}
+#portraits button:nth-child(3n + 2) span {
+  background-color: #ffe4c1;
+}
+#portraits button:nth-child(3n) span {
+  background-color: #e5dcff;
+}
+#portraits strong {
+  margin-top: 0.13em;
+  font-size: 1.02em;
+}
+#portraits small {
+  color: #765e6d;
+  font-size: 0.74em;
+  text-wrap: balance;
+}
+#portraits button.clean::after {
+  content: '✓';
+  position: absolute;
+  top: 0.28em;
+  right: 0.28em;
+  color: white;
+  background: #08ad94;
+  width: 1.6em;
+  line-height: 1.6;
+  border-radius: 50%;
+  border: 2px solid white;
+}
+@media (max-width: 550px) {
+  #roster {
+    padding: 1.1em 0.65em 0.8em;
+  }
+  #portraits {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.32em;
+  }
+  #portraits span {
+    width: min(18vw, 10.6dvh);
+  }
+  #portraits small {
+    font-size: 0.76em;
   }
 }

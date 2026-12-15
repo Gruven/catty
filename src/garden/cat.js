@@ -6,78 +6,15 @@ import { mudField } from './mud.js'
 import { beads, coatMaterial } from './coat.js'
 import { reactions } from './reactions.js'
 
-export const cats = [
-  {
-    name: 'Дымка',
-    breed: 'Британская',
-    build: 'british',
-    likes: false,
-    voice: 'dymka',
-    width: 1.16,
-    face: [1.14, 1.08, 0.94],
-    ears: 0.73,
-    fluff: 1.16,
-    seed: 3,
-    coat: '#9ba4b2',
-    dark: '#343341',
-    light: '#fffafa',
-    eye: '#8ad7ed',
-  },
-  {
-    name: 'Честер',
-    breed: 'Мейн-кун',
-    build: 'coon',
-    likes: true,
-    voice: 'chester',
-    width: 1.08,
-    face: [1.04, 1.02, 1.08],
-    ears: 1.18,
-    fluff: 1.84,
-    seed: 2,
-    coat: '#db8645',
-    dark: '#8c4226',
-    light: '#fff1d9',
-    eye: '#8ac255',
-  },
-  {
-    name: 'Симба',
-    breed: 'Сиамская',
-    build: 'siamese',
-    likes: false,
-    voice: 'simba',
-    width: 0.79,
-    face: [0.91, 1, 1.11],
-    ears: 1.28,
-    fluff: 0.67,
-    seed: 4,
-    coat: '#f6dfbd',
-    dark: '#482f2e',
-    light: '#fff3df',
-    eye: '#4eaffe',
-  },
-  {
-    name: 'Тося',
-    breed: 'Курильский бобтейл',
-    build: 'bobtail',
-    likes: true,
-    voice: 'tosya',
-    seed: 7,
-    width: 1.04,
-    face: [1.06, 1.02, 1],
-    ears: 0.96,
-    fluff: 1.37,
-    coat: '#fff4e5',
-    dark: '#392d36',
-    light: '#fffaf3',
-    eye: '#f1ab35',
-  },
-]
+import { cats } from './cats.js'
+export { cats }
+
 const { sin, cos, abs, min, max, PI } = Math
 const smooth = (a, b, x) => T.MathUtils.smoothstep(x, a, b)
 // Build a softly tapered limb or torso from elliptical cross-sections.
-function loft(sections, alongZ = false) {
-  const rings = sections.length * 4,
-    sides = 42
+function loft(sections, alongZ = false, detail = 1) {
+  const rings = sections.length * 4 * detail,
+    sides = 42 * detail
   const g = new T.SphereGeometry(1, sides, rings)
   const pos = g.attributes.position
   const path = new T.CatmullRomCurve3(sections.map(([height, r, depth]) => vec(height, r, depth)))
@@ -97,7 +34,7 @@ function loft(sections, alongZ = false) {
   return g
 }
 
-export function makeCat(id, roll = Math.random) {
+export function makeCat(id, roll = Math.random, savedField) {
   const desc = cats[id],
     random = rng(843)
   const base = rgb(desc.coat),
@@ -105,7 +42,8 @@ export function makeCat(id, roll = Math.random) {
     white = rgb(desc.light)
   const root = new T.Group(),
     parts = []
-  const head = group(root, 0, 2.13, 1.26)
+  const offset = desc.legOffset ?? 0
+  const head = group(root, 0, 2.13 + offset, 1.26)
   head.scale.set(...desc.face)
   const { build } = desc
   head.rotation.y = 0.73
@@ -146,6 +84,34 @@ export function makeCat(id, roll = Math.random) {
       else if (part === 'leg') band = 1 - smooth(0.25, 0.95, y)
       else band = part === 'body' ? 0 : 1
       col.lerp(dark, band)
+    } else if (build === 'ragdoll') {
+      // The white inverted V runs from the forehead down to the chin.
+      const mask = smooth(-0.02, 0.045, a - 0.15 + y * 0.66)
+      if (part === 'face') col.copy(white).lerp(dark, mask)
+      else if (part === 'ear' || part === 'tail') col.copy(dark)
+      else col.lerp(dark, part === 'leg' ? 0.49 : 0.25 * smooth(1.2, 1.9, y)).lerp(white, bib)
+    } else if (build === 'bengal') {
+      if (part === 'body') {
+        // Stagger the rosettes along each flank and vary the outline of each one.
+        const u = z * 2.73 + 0.1 * sin(y * 12 + x)
+        const v = y * 3.66 + 0.34 * sin(7 * z + 4 * x)
+        const radius = Math.hypot(u - Math.round(u), v - Math.round(v))
+        col.lerp(dark, (1 - smooth(0.32, 0.43, radius)) * (0.29 + 0.71 * smooth(0.14, 0.24, radius)))
+      } else col.lerp(dark, band)
+      col.lerp(white, bib)
+    } else if (build === 'abyssinian') {
+      const ridge = (1 - smooth(0.01, 0.32, a)) * smooth(1.45, 1.8, y)
+      col.lerp(dark, part === 'body' ? 0.6 * ridge : part === 'tail' ? smooth(2.42, 2.92, y) : 0.35 * band)
+      col.lerp(white, 0.64 * bib)
+    } else if (build === 'angora' || build === 'bombay') {
+      col.lerp(dark, 0.17 * band).lerp(white, 0.29 * bib)
+    } else if (build === 'persian') {
+      col.lerp(dark, 0.52 * smooth(0.16, 0.92, y + 0.32 * sin(z * 4)) * (part === 'body' ? 0.4 : 1))
+      col.lerp(white, bib)
+    } else if (build === 'munchkin') {
+      col.lerp(dark, 0.83 * band)
+      const patch = sin(3.4 * x + 3 * z) + cos(4 * y - z) + 0.24 * sin(y * 8)
+      col.lerp(white, part === 'body' ? max(bib, smooth(0.18, 0.34, patch)) : bib)
     } else if (build === 'bobtail') {
       const patch = sin(4.5 * x + 3 * y) + cos(4 * z + 2.5 * y) + 0.35 * sin(y * 8 - 3 * x)
       col.lerp(
@@ -175,8 +141,16 @@ export function makeCat(id, roll = Math.random) {
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
     geo.setAttribute('headPart', new T.BufferAttribute(new Float32Array(pos.count).fill(isHead ? 1 : 0), 1))
     if (isHead) geo.applyMatrix4(head.matrix)
-    else if (part === 'body') geo.scale(desc.width, 1, 1)
-    else if (part === 'leg' && build === 'siamese') geo.scale(0.91, 1, 1)
+    else if (part === 'body') geo.scale(desc.width, 1, 1).translate(0, offset, 0)
+    else if (part === 'tail') geo.translate(0, offset, 0)
+    else if (part === 'leg') {
+      if (desc.width < 0.9) geo.scale(0.91, 1, 1)
+      if (offset)
+        geo
+          .translate(0, -0.16, 0)
+          .scale(1, 1 + offset / 1.45, 1)
+          .translate(0, 0.16, 0)
+    }
     geo.deleteAttribute('uv')
     parts.push(geo)
   }
@@ -198,6 +172,7 @@ export function makeCat(id, roll = Math.random) {
         [1.45, 0, 0, 1.45],
       ],
       true,
+      build === 'bengal' ? 3 : 1,
     ),
     'body',
   )
@@ -250,7 +225,8 @@ export function makeCat(id, roll = Math.random) {
     ball('tail', 0, 1.68, -1.48, 0.23, 0.27, 0.25)
     ball('tail', 0.1, 1.88, -1.57, 0.196, 0.207, 0.19)
   } else {
-    const thickness = build === 'coon' ? 0.194 : build === 'siamese' ? 0.083 : 0.129
+    const thickness = desc.tail ?? (build === 'coon' ? 0.194 : build === 'siamese' ? 0.083 : 0.129)
+    const curl = desc.curl ?? 1
     const tail = new T.CatmullRomCurve3(
       [
         [0, 1.58, -1.23],
@@ -258,12 +234,13 @@ export function makeCat(id, roll = Math.random) {
         [-0.18, 2.02, -1.9],
         [-0.14, 2.55, -1.99],
         [0.05, 2.92, -2.05],
-        [0.36, 3.04, -2.08],
-        [0.57, 2.89, -2.07],
+        [0.36 * curl, 3.04, -2.08],
+        [0.57 * curl, 2.89 - (curl - 1) * 0.49, -2.07],
       ].map((p) => vec(...p)),
     )
     add(new T.TubeGeometry(tail, 88, thickness, 24, false), 'tail')
-    ball('tail', 0.57, 2.89, -2.07, thickness, thickness, thickness)
+    const tip = tail.getPoint(1)
+    ball('tail', tip.x, tip.y, tip.z, thickness, thickness, thickness)
   }
   // Rounded cheeks, brow, muzzle and ears in head-local space.
   const skull = new T.SphereGeometry(1, 72, 48)
@@ -273,7 +250,7 @@ export function makeCat(id, roll = Math.random) {
       y = p.getY(j),
       z = p.getZ(j)
     const cheek = Math.exp(-((y + 0.28) ** 2) / 0.085)
-    p.setXYZ(j, x * (0.641 + 0.055 * cheek), y * 0.586, z * 0.54 + max(0, z) * 0.055 * cheek)
+    p.setXYZ(j, x * (0.641 + (desc.cheeks ?? 0.055) * cheek), y * 0.586, z * 0.54 + max(0, z) * 0.055 * cheek)
   }
   skull.computeVertexNormals()
   add(skull, 'face', 0, 0, 0, true)
@@ -281,77 +258,104 @@ export function makeCat(id, roll = Math.random) {
   const eyes = [],
     lids = []
   for (const s of [-1, 1]) {
-    const ear = loft([
-      [0.19, 0.04, 0.04],
-      [0.32, 0.236, 0.135],
-      [0.48, 0.207, 0.12],
-      [0.72, 0.112, 0.076],
-      [0.878, 0.03, 0.023],
-      [0.89, 0, 0],
-    ])
-    const a = ear.attributes.position
-    for (let j = 0; j < a.count; j++) {
-      const y = a.getY(j)
-      a.setX(j, a.getX(j) + s * (0.274 + 0.304 * y))
-      a.setZ(j, a.getZ(j) - y * 0.125)
-    }
-    ear.computeVertexNormals()
-    const earGroup = group(head, 0, 0.32 * (1 - desc.ears), 0)
-    earGroup.scale.y = desc.ears
-    earGroup.updateMatrix()
-    ear.applyMatrix4(earGroup.matrix)
-    add(ear, 'ear', 0, 0, 0, true)
-    if (build === 'coon') {
-      for (let j = 0; j < 8; j++) {
-        const d = (j - 4) * 0.009
+    if (build === 'fold') {
+      // Fold the ear forward over the crown, with the tip pointing down.
+      const folded = loft([
+        [0.18, 0, 0],
+        [0.37, 0.219, 0.14],
+        [0.51, 0.205, 0.125],
+        [0.62, 0.144, 0.076],
+        [0.71, 0.051, 0.042],
+        [0.74, 0, 0],
+      ])
+      const pos = folded.attributes.position
+      for (let j = 0; j < pos.count; j++) {
+        const y = pos.getY(j)
+        const bend = smooth(0.37, 0.74, y)
+        const angle = 2.45 * bend
+        pos.setXYZ(
+          j,
+          pos.getX(j) + s * (0.445 + 0.025 * bend),
+          y - 0.52 * bend * bend - pos.getZ(j) * sin(angle),
+          0.02 + 0.435 * bend + pos.getZ(j) * cos(angle),
+        )
+      }
+      folded.computeVertexNormals()
+      add(folded, 'ear', 0, 0, 0, true)
+    } else {
+      const ear = loft([
+        [0.19, 0.04, 0.04],
+        [0.32, 0.236, 0.135],
+        [0.48, 0.207, 0.12],
+        [0.72, 0.112, 0.076],
+        [0.878, 0.03, 0.023],
+        [0.89, 0, 0],
+      ])
+      const a = ear.attributes.position
+      for (let j = 0; j < a.count; j++) {
+        const y = a.getY(j)
+        a.setX(j, a.getX(j) + s * (0.274 + 0.304 * y))
+        a.setZ(j, a.getZ(j) - y * 0.125)
+      }
+      ear.computeVertexNormals()
+      const earGroup = group(head, 0, 0.32 * (1 - desc.ears), 0)
+      earGroup.scale.y = desc.ears
+      if (build === 'abyssinian') earGroup.rotation.z = -s * 0.21
+      earGroup.updateMatrix()
+      ear.applyMatrix4(earGroup.matrix)
+      add(ear, 'ear', 0, 0, 0, true)
+      if (build === 'coon') {
+        for (let j = 0; j < 8; j++) {
+          const d = (j - 4) * 0.009
+          line(
+            earGroup,
+            desc.dark,
+            [
+              [s * (0.53 + d), 0.823, -0.096],
+              [s * (0.56 + d), 0.898, -0.097],
+              [s * (0.616 + d * 2), 1.024 - 0.01 * j, -0.153],
+            ],
+            0.006,
+            false,
+          )
+        }
+      }
+      const pink = paint('#ed9987', 0.14, { fragment: 'col*=.71+.29*smoothstep(-1.,1.,P.y);' })
+      const inset = mesh(
+        earGroup,
+        loft([
+          [-0.21, 0, 0],
+          [-0.163, 0.126, 0.041],
+          [-0.05, 0.14, 0.05],
+          [0.16, 0.06, 0.03],
+          [0.225, 0, 0],
+        ]),
+        pink,
+        s * 0.455,
+        0.565,
+        0.043,
+      )
+      inset.rotation.z = -s * 0.32
+      inset.rotation.x = -0.31
+      for (let j = 0; j < 10; j++) {
+        const y = 0.43 + 0.19 * random()
         line(
           earGroup,
-          desc.dark,
+          '#ffe8c9',
           [
-            [s * (0.53 + d), 0.823, -0.096],
-            [s * (0.56 + d), 0.898, -0.097],
-            [s * (0.616 + d * 2), 1.024 - 0.01 * j, -0.153],
+            [s * 0.345, y, 0.117],
+            [s * 0.403, y + 0.045, 0.136],
+            [s * (0.421 + random() * 0.066), y + 0.116, 0.11],
           ],
-          0.006,
+          0.003,
           false,
         )
       }
     }
-    const pink = paint('#ed9987', 0.14, { fragment: 'col*=.71+.29*smoothstep(-1.,1.,P.y);' })
-    const inset = mesh(
-      earGroup,
-      loft([
-        [-0.21, 0, 0],
-        [-0.163, 0.126, 0.041],
-        [-0.05, 0.14, 0.05],
-        [0.16, 0.06, 0.03],
-        [0.225, 0, 0],
-      ]),
-      pink,
-      s * 0.455,
-      0.565,
-      0.043,
-    )
-    inset.rotation.z = -s * 0.32
-    inset.rotation.x = -0.31
-    for (let j = 0; j < 10; j++) {
-      const y = 0.43 + 0.19 * random()
-      line(
-        earGroup,
-        '#ffe8c9',
-        [
-          [s * 0.345, y, 0.117],
-          [s * 0.403, y + 0.045, 0.136],
-          [s * (0.421 + random() * 0.066), y + 0.116, 0.11],
-        ],
-        0.003,
-        false,
-      )
-    }
     ball('chin', s * 0.134, -0.221, 0.524, 0.179, 0.146, 0.155, true)
     const eye = group(head, s * 0.258, 0.042, 0.483)
     eye.rotation.y = 0.24 * s
-    eye.rotation.z = s * 0.118
+    eye.rotation.z = s * (desc.tilt ?? 0.118)
     eyes.push(eye)
     const lid = group(head, s * 0.258, 0.042, 0.483)
     lid.rotation.copy(eye.rotation)
@@ -392,7 +396,7 @@ export function makeCat(id, roll = Math.random) {
       return mesh(eye, geo, mat, 0, 0, z)
     }
     lens('#3b291e', 0.183, 0.147, 0)
-    const iris = paint(desc.eye, 0.17, {
+    const iris = paint(s > 0 && desc.otherEye ? desc.otherEye : desc.eye, 0.17, {
       fragment: `
     vec2 u=P.xy/vec2(.171,.133); float r=length(u);float ang=atan(u.y,u.x);
     col*=.88+.09*cos(ang*47.+1.4*sin(ang*29.))+.07*sin(ang*77.);
@@ -445,7 +449,7 @@ export function makeCat(id, roll = Math.random) {
     }
   }
   const snout = group(head)
-  const nose = oval(snout, paint('#cc7266', 0.16), 0, -0.156, 0.681, 0.096, 0.058, 0.053)
+  const nose = oval(snout, paint(desc.nose ?? '#cc7266', 0.16), 0, -0.156, 0.681, 0.096, 0.058, 0.053)
   nose.geometry = nose.geometry.clone()
   const nosePos = nose.geometry.attributes.position
   for (let i = 0; i < nosePos.count; i++) nosePos.setX(i, nosePos.getX(i) * (1 + 0.52 * nosePos.getY(i)))
@@ -462,7 +466,7 @@ export function makeCat(id, roll = Math.random) {
   )
   const skin = mergeGeometries(parts)
   const { position, normal, color } = skin.attributes
-  const field = mudField(position.array, desc.seed, roll)
+  const field = savedField ?? mudField(position.array, desc.seed, roll)
   const material = coatMaterial(field)
   const dirt = material.uniforms.dirt.value
   beads(root, skin, material.uniforms)
@@ -507,8 +511,13 @@ export function makeCat(id, roll = Math.random) {
       P.copy(A).addScaledVector(B, u).addScaledVector(C, v)
       blend(N, normal).normalize()
       blend(F, color).multiplyScalar(0.77 + 0.42 * random())
-      const short = (P.z > 1.31 && P.y > 1.8) || (P.z > 0 && P.y > 2.42)
-      const mane = build === 'coon' && P.z > 0.56 && P.y > 1.3 && P.y < 2.1 ? 1.45 : 1
+      const short = (P.z > 1.31 && P.y > 1.8 + offset) || (P.z > 0 && P.y > 2.42 + offset)
+      const mane =
+        P.z > 0.56 && P.y > 1.3 + offset && P.y < 2.1 + offset
+          ? (desc.mane ?? (build === 'coon' ? 1.45 : 1))
+          : build === 'angora' && P.z < -1.5
+            ? 1.95
+            : 1
       const len = (short ? 0.037 : 0.073 * desc.fluff * mane) * (0.45 + random() * 0.83)
       D.set(random() - 0.5, random() - 0.5, random() - 0.5)
         .cross(N)

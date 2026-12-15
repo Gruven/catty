@@ -3,6 +3,7 @@ import { DRYER, SHOWER, JET } from './mud.js'
 import { behavior } from './behavior.js'
 
 export function reactions(desc, head, eyes, lids, snout, uniforms) {
+  const headY = head.position.y
   const rest = head.matrix.clone().invert()
   const wrinkles = group(head)
   for (const s of [-1, 1]) {
@@ -152,7 +153,7 @@ export function reactions(desc, head, eyes, lids, snout, uniforms) {
     const lean = energy * (happy ? 0.055 : -0.048)
     // Ease between targets if the stream crosses several areas mid-gesture.
     const blend = 1 - Math.exp(-dt * 32)
-    targetPosition.set(shift + lean, 2.13 + lift + lean * 0.68 - 0.069 * flinch, 1.26 - 0.054 * flinch)
+    targetPosition.set(shift + lean, headY + lift + lean * 0.68 - 0.069 * flinch, 1.26 - 0.054 * flinch)
     targetRotation.set(
       pitch + 0.122 * flinch - lean,
       0.73 + yaw + energy * 0.046 * Math.sin(t * (happy ? 3 : 8)),

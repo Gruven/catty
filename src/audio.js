@@ -119,7 +119,7 @@ export function stopVoice() {
   }
   speaking = null
 }
-export async function playVoice(url, offset, duration, speak) {
+export async function playVoice(url, offset, duration, speak, rate = 1) {
   if (!enabled) return
   prepareAudio()
   if (!output) return
@@ -140,6 +140,7 @@ export async function playVoice(url, offset, duration, speak) {
   const source = context.createBufferSource(),
     gain = context.createGain()
   source.buffer = buffer
+  source.playbackRate.value = rate
   gain.gain.value = 0.39
   source.connect(gain).connect(output)
   const start = context.currentTime
@@ -150,7 +151,7 @@ export async function playVoice(url, offset, duration, speak) {
     const samples = buffer.getChannelData(0)
     const windowSize = Math.round(buffer.sampleRate * 0.045)
     speak(() => {
-      const elapsed = context.currentTime - start
+      const elapsed = (context.currentTime - start) * rate
       if (token !== speaking || elapsed >= duration) return -1
       const first = Math.floor((offset + elapsed) * buffer.sampleRate)
       const end = Math.min(samples.length, first + windowSize)

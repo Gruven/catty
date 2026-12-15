@@ -140,3 +140,14 @@ export const chrome = paint('#cccccc', 0.4, {
  diffuse+=.6*highlight;
  `,
 })
+
+// Cached primitives, paints and shadows may still be in use by another model.
+export function disposeModel(root) {
+  const shared = new Set([...mats.values(), ...Object.values(shadowMaterials)])
+  const materials = new Set()
+  root.traverse(({ geometry, material }) => {
+    if (geometry && geometry !== ball && geometry !== small) geometry.dispose()
+    if (material && !shared.has(material)) materials.add(material)
+  })
+  for (const material of materials) material.dispose()
+}

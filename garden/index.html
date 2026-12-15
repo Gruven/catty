@@ -39,7 +39,15 @@
       <button id="prev" aria-label="Предыдущий котик">
         <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
       </button>
-      <div class="identity"><strong></strong><small></small></div>
+      <button class="identity" aria-haspopup="dialog" aria-controls="roster">
+        <strong></strong><small></small>
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="3" width="7" height="7" rx="2" />
+          <rect x="14" y="3" width="7" height="7" rx="2" />
+          <rect x="3" y="14" width="7" height="7" rx="2" />
+          <rect x="14" y="14" width="7" height="7" rx="2" />
+        </svg>
+      </button>
       <button id="next" aria-label="Следующий котик">
         <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
       </button>
@@ -99,7 +107,14 @@
         Чтобы заглянуть за спину, выбери «Поворот» и веди пальцем по экрану. Можно также вращать двумя
         пальцами или правой кнопкой мыши. Своди и разводи пальцы или крути колёсико для приближения.
       </p>
+      <p>Нажми на имя котика, чтобы выбрать другого по портрету. Можно вернуться и продолжить купание.</p>
       <button id="ok">Понятно</button>
+    </dialog>
+    <dialog id="roster" aria-labelledby="roster-title">
+      <button id="dismiss" aria-label="Закрыть">×</button>
+      <h2 id="roster-title">Выбери котика</h2>
+      <p id="count"></p>
+      <div id="portraits"></div>
     </dialog>
     <dialog id="victory">
       <h2>Все котики чистые и сухие!</h2>

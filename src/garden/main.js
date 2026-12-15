@@ -2,7 +2,7 @@ import * as T from 'three'
 import { makeCat, cats } from './cat'
 import { gardenView } from './garden'
 import { hose } from './hose'
-import { vec } from '../model'
+import { disposeModel, vec } from '../model'
 import { playToolSound, stopToolSound, prepareAudio, chime, toggle, enabled, tone } from '../audio'
 import { SPONGE, SHOWER as WATER_SOUND, DRYER as FAN_SOUND, catNavigation } from '../care'
 import { FOAM, JET, SHOWER, DRYER, TURN } from './mud'
@@ -26,7 +26,11 @@ ray.firstHitOnly = true
 const target = vec(0, 1.52, 0),
   aim = vec(),
   mouse = new T.Vector2()
-const animals = []
+// Retain the wash state of every cat, but only two detailed meshes at once.
+const baths = cats.map(() => ({ mode: FOAM, field: null }))
+const models = new Map()
+const roster = $('#roster')
+const identity = $('.identity')
 const modes = [...document.querySelectorAll('nav button')]
 const pointers = new Map()
 let cat,
@@ -112,7 +116,7 @@ function update(switched = false) {
   if ($('#hint').textContent !== message) hint(message)
   if (!switched && completed === wasDone) return
   navigation = catNavigation(
-    cats.map((_, i) => ({ done: !!animals[i]?.field.done })),
+    baths.map(({ field }) => ({ done: !!field?.done })),
     index,
   )
   $('#next').setAttribute('aria-label', 'Следующий котик — ' + cats[navigation.next].name)
@@ -132,22 +136,73 @@ function show(i) {
   quiet()
   stop()
   if (cat) {
-    cat.mode = mode
+    baths[index].mode = mode
     scene.remove(cat.root)
   }
   index = (i + cats.length) % cats.length
-  cat = animals[index] ??= makeCat(index)
+  const bath = baths[index]
+  cat = models.get(index)
+  if (cat) {
+    models.delete(index)
+  } else {
+    if (models.size === 2) {
+      const [oldest, retired] = models.entries().next().value
+      disposeModel(retired.root)
+      retired.dirt.dispose()
+      models.delete(oldest)
+    }
+    cat = makeCat(index, Math.random, bath.field)
+    bath.field = cat.field
+  }
+  models.set(index, cat)
   scene.add(cat.root)
   $('.cats strong').textContent = cats[index].name
   $('.cats small').textContent = cats[index].breed
+  identity.setAttribute(
+    'aria-label',
+    `Выбрать котика. ${cats[index].name}, ${cats[index].breed}. ${index + 1} из ${cats.length}`,
+  )
   angle = -0.91
   pitch = 0.219
   turn = 0
   zoom = 1
   positionCamera()
-  select(cat.mode ?? FOAM)
+  select(bath.mode)
   update(true)
 }
+const cards = cats.map(({ name, breed }, i) => {
+  const card = document.createElement('button')
+  const photo = document.createElement('span')
+  photo.style.backgroundPosition = `${((i % 4) * 100) / 3}% ${Math.floor(i / 4) * 50}%`
+  const label = document.createElement('strong')
+  label.textContent = name
+  const subtitle = document.createElement('small')
+  subtitle.textContent = breed
+  card.append(photo, label, subtitle)
+  card.onclick = () => {
+    roster.close()
+    if (i !== index) show(i)
+  }
+  $('#portraits').append(card)
+  return card
+})
+identity.onclick = () => {
+  stop()
+  quiet()
+  $('#count').textContent = `Вымыто ${navigation.clean} из ${cats.length}`
+  cards.forEach((card, i) => {
+    const clean = baths[i].field?.done
+    card.setAttribute('aria-current', String(i === index))
+    card.setAttribute(
+      'aria-label',
+      [cats[i].name, cats[i].breed, clean && 'Чисто и сухо'].filter(Boolean).join(', '),
+    )
+    card.classList.toggle('clean', !!clean)
+  })
+  roster.showModal()
+  cards[index].focus()
+}
+$('#dismiss').onclick = () => roster.close()
 $('#prev').onclick = () => show(navigation.previous)
 $('#next').onclick = () => show(navigation.next)
 $('#help').onclick = () => {
@@ -158,11 +213,11 @@ $('#close').onclick = $('#ok').onclick = () => dialog.close()
 $('#victory').addEventListener('cancel', () => hint('Все котики чистые! Выбери котика, чтобы начать снова'))
 $('#again').onclick = () => {
   $('#victory').close()
-  for (const a of animals) {
-    a.mode = FOAM
-    a.field.reset()
-    a.dirt.needsUpdate = true
+  for (const bath of baths) {
+    bath.mode = FOAM
+    bath.field.reset()
   }
+  for (const model of models.values()) model.dirt.needsUpdate = true
   mode = FOAM
   show(0)
 }

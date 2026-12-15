@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { disposeModel } from '../src/model.js'
 import { behavior } from '../src/garden/behavior.js'
 import { cats, makeCat } from '../src/garden/cat.js'
 import { mudField, FOAM, JET, SHOWER, DRYER, tools } from '../src/garden/mud.js'
@@ -81,6 +82,31 @@ test('gestures vary without rapid repeats and match the tool, temperament and co
     assert.equal(react('tail', JET, 4).gesture, 'lookBack')
     assert.equal(react('body', DRYER, 5).sound, 'purr')
   }
+})
+
+test('the roster has distinct cats and breed models', () => {
+  assert.ok(cats.length >= 12)
+  for (const key of ['name', 'breed', 'build']) {
+    assert.equal(new Set(cats.map((cat) => cat[key])).size, cats.length)
+  }
+})
+
+test('rebuilding a released model restores the coat without rerolling its mud', () => {
+  const index = cats.findIndex((cat) => cat.build === 'munchkin')
+  const original = makeCat(index, full)
+  const { field } = original
+  field.apply([0.3, 1.77, 1.6], FOAM, 0.4)
+  field.apply([0.35, 1, -0.5], SHOWER, 0.4)
+  assert.ok(field.foam > 0 && field.wet > 0)
+  const saved = field.values.slice()
+  disposeModel(original.root)
+  original.dirt.dispose()
+  const restored = makeCat(index, () => assert.fail('Unexpected random roll'), field)
+  assert.equal(restored.field, field)
+  assert.deepEqual(restored.dirt.image.data, saved)
+  restored.field.reset()
+  assert.equal(restored.field.foam, 0)
+  assert.equal(restored.field.wet, 0)
 })
 
 test('each breed reacts to face contact and can be foamed, rinsed and dried from several sides', () => {
