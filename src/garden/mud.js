@@ -64,18 +64,31 @@ export function mudField(positions, seed = 1, random = Math.random) {
         const wave = 0.5 + 0.24 * Math.cos(4 * x - 3 * z + seed) + 0.26 * Math.sin(6 * y + z + 2 * x)
         spread[id] = Math.round(255 * (face ? 0.52 + 0.48 * wave : wave))
       }
-  for (const id of exposed) counted[id] = 1
+  // Reserve at least 5% of the actual surface. Capping the wave amplitude
+  // alone would still allow a thin layer of mud over every single hair.
+  const clean = []
+  for (const id of exposed) {
+    counted[id] = 1
+    if (!baseline[id]) clean.push(spread[id])
+  }
+  clean.sort((a, b) => a - b)
+  const limit = clean[clean.length - Math.ceil(exposed.size * 0.05)] ?? 0
+  let covered = 0
   const capacity = 255 * exposed.size
   function reset() {
-    // Every new bath adds a random amount to the original coat, up to 100%.
     const level = Math.min(1, Math.floor(random() * 101) / 100)
+    const threshold = level * limit
+    covered = 0
     total = moisture = bubbles = 0
     values.fill(0)
     for (let id = 0; id < baseline.length; id++) {
-      const amount = Math.min(1, Math.max(0, (level - (0.8 * spread[id]) / 255) * 5))
+      const amount = baseline[id] ? level : Math.min(1, Math.max(0, (threshold - spread[id]) / 16))
       const load = Math.round(baseline[id] + (255 - baseline[id]) * amount)
       remaining[id] = values[id * 4] = load
-      if (counted[id]) total += load
+      if (counted[id] && load) {
+        total += load
+        covered++
+      }
     }
     left = total
   }
@@ -137,6 +150,9 @@ export function mudField(positions, seed = 1, random = Math.random) {
     values,
     apply,
     reset,
+    get initialCoverage() {
+      return covered / exposed.size
+    },
     get percent() {
       return left ? Math.max(left < total ? 1 : 0, Math.floor((100 * (total - left)) / (0.945 * total))) : 100
     },

@@ -119,7 +119,7 @@ export function stopVoice() {
   }
   speaking = null
 }
-export async function playVoice(url, rate = 1) {
+export async function playVoice(url, offset, duration, speak) {
   if (!enabled) return
   prepareAudio()
   if (!output) return
@@ -140,11 +140,25 @@ export async function playVoice(url, rate = 1) {
   const source = context.createBufferSource(),
     gain = context.createGain()
   source.buffer = buffer
-  source.playbackRate.value = rate
   gain.gain.value = 0.39
   source.connect(gain).connect(output)
-  source.start()
+  const start = context.currentTime
+  source.start(start, offset, duration)
   Object.assign(token, { source, gain })
+  if (speak) {
+    // Animate the jaw from the actual meow, including pauses between syllables.
+    const samples = buffer.getChannelData(0)
+    const windowSize = Math.round(buffer.sampleRate * 0.045)
+    speak(() => {
+      const elapsed = context.currentTime - start
+      if (token !== speaking || elapsed >= duration) return -1
+      const first = Math.floor((offset + elapsed) * buffer.sampleRate)
+      const end = Math.min(samples.length, first + windowSize)
+      let power = 0
+      for (let i = first; i < end; i += 4) power += samples[i] ** 2
+      return Math.min(1, Math.sqrt((4 * power) / windowSize) * 5)
+    })
+  }
   source.onended = () => {
     if (speaking === token) speaking = null
   }

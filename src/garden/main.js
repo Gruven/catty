@@ -121,7 +121,10 @@ function update(switched = false) {
   $('footer').classList.toggle('won', completed)
   if (completed) {
     stop()
-    if (!switched) chime(true)
+    if (!switched) {
+      cat.react.finish(performance.now() / 1000)
+      chime(true)
+    }
     if (navigation.finished) $('#victory').showModal()
   }
 }
@@ -268,8 +271,8 @@ function wash(dt) {
   const p = cat.root.worldToLocal(hit.point)
   const time = performance.now() / 1000
   cat.field.apply(p.toArray(), mode, dt)
-  const face = cat.react.contact(p, time, mode)
-  voice(cat, cats[index], time, mode, face)
+  const cue = cat.react.contact(p, time, mode)
+  voice(cat, cats[index], time, cue)
   cat.dirt.needsUpdate = true
   update()
 }

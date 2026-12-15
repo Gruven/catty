@@ -7,13 +7,16 @@ import { origin, scale, size } from './mud.js'
 const deformation = `
  precision highp sampler3D;
  uniform sampler3D dirt;
- uniform vec3 offset,ratio,wind;
+ uniform vec3 offset,ratio,wind,bodyMotion;
  uniform float time,mood;
  uniform mat4 headMotion;
  attribute float headPart;
  vec3 pose(vec3 p){
    if(headPart>.5)return (headMotion*vec4(p,1.)).xyz;
-   float tip=smoothstep(1.48,2.13,-p.z)*smoothstep(1.68,3.,p.y);
+   float torso=smoothstep(.35,1.58,p.y);
+   p.xy+=bodyMotion.xy*torso;
+   float tip=smoothstep(1.35,1.99,-p.z)*smoothstep(1.5,2.48,p.y);
+   p.x+=bodyMotion.z*tip;
    p.x+=tip*(.107*sin(time*1.67)+mood*.157*sin(time*6.));
    p.y+=tip*(.045*cos(time*1.67)+mood*.069*cos(time*6.));
    p.y+=.013*sin(time*2.7)*smoothstep(1.,1.83,p.y)*(1.-smoothstep(.42,1.2,p.z));
@@ -81,6 +84,7 @@ export function coatMaterial(field) {
     uniforms: {
       time: { value: 0 },
       mood: { value: 0 },
+      bodyMotion: { value: vec(0, 0, 0) },
       wind: { value: vec(10, 10, 10) },
       headMotion: { value: new T.Matrix4() },
       dirt: { value: dirt },

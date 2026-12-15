@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { behavior } from '../src/garden/behavior.js'
 import { cats, makeCat } from '../src/garden/cat.js'
 import { mudField, FOAM, JET, SHOWER, DRYER, tools } from '../src/garden/mud.js'
 
@@ -51,7 +52,7 @@ test('both water nozzles wash bare dirt at one tenth of the soaped rate, includi
   }
 })
 
-test('different random loads retain the original patches and can coat the whole cat', () => {
+test('increasing the random load retains existing patches', () => {
   let roll = 0
   const field = mudField([...a, ...b], 2, () => roll)
   const baseline = field.values.slice()
@@ -63,7 +64,22 @@ test('different random loads retain the original patches and can coat the whole 
   field.reset()
   for (let i = 0; i < baseline.length; i += 4) {
     assert.ok(medium[i] >= baseline[i])
-    assert.equal(field.values[i], 255)
+    assert.ok(field.values[i] >= medium[i])
+  }
+})
+
+test('gestures vary without rapid repeats and match the tool, temperament and contact area', () => {
+  assert.equal(new Set(cats.map((cat) => cat.voice)).size, cats.length)
+  for (const cat of cats) {
+    const react = behavior(cat.likes, () => 0)
+    const first = react('body', SHOWER, 0)
+    assert.equal(first.sound, cat.likes ? 'purr' : 'long')
+    assert.equal(react('body', SHOWER, 0.1), undefined)
+    assert.notEqual(react('body', SHOWER, 2).gesture, first.gesture)
+    assert.equal(react('face', SHOWER, 2.1).face, true)
+    assert.equal(react('paw', JET, 3).gesture, 'peek')
+    assert.equal(react('tail', JET, 4).gesture, 'lookBack')
+    assert.equal(react('body', DRYER, 5).sound, 'purr')
   }
 })
 
@@ -74,8 +90,19 @@ test('each breed reacts to face contact and can be foamed, rinsed and dried from
   camera.lookAt(0, 1.52, 0)
   camera.updateMatrixWorld()
   for (const i of cats.keys()) {
-    const cat = makeCat(i, full)
-    assert.equal(cat.react.contact(new T.Vector3(0.35, 2.1, 1.62), 2, SHOWER), true)
+    let roll = 0
+    const cat = makeCat(i, () => roll)
+    const baseline = cat.field.initialCoverage
+    roll = 0.5
+    cat.field.reset()
+    const mid = cat.field.initialCoverage
+    roll = full()
+    cat.field.reset()
+    const max = cat.field.initialCoverage
+    assert.ok(baseline < mid && mid < max)
+    assert.ok(max > 0.94 && max <= 0.95, cats[i].name + ' ' + max)
+    assert.equal(cat.field.percent, 0)
+    assert.equal(cat.react.contact(new T.Vector3(0.35, 2.1, 1.62), 2, SHOWER).face, true)
     cat.react.frame(2, 0.05, 500)
     const hidden = cat.eyes.filter((c) => !c.visible)
     assert.equal(hidden.length, 2)
