@@ -122,6 +122,10 @@ svg {
 nav {
   gap: 1.75rem;
 }
+#vibration[aria-pressed='true'] .muted,
+#vibration[aria-pressed='false'] .vibrating {
+  display: none;
+}
 nav button,
 #close {
   width: 6.52rem;
@@ -368,6 +372,15 @@ dialog h2 {
   }
   .progress {
     width: 31rem;
+  }
+}
+@media (min-aspect-ratio: 79/100) and (max-aspect-ratio: 86/100) {
+  nav {
+    gap: 1.05rem;
+  }
+  nav button {
+    width: 6rem;
+    height: 6rem;
   }
 }
 @media (max-aspect-ratio: 79/100) and (min-aspect-ratio: 64/100) {

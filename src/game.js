@@ -1,5 +1,6 @@
 import { spots, cats } from './cat'
-import { tone, chime, enabled, toggle } from './audio'
+import { tone, chime, enabled, toggle, prepareAudio, playToolSound, stopToolSound } from './audio'
+import { haptics } from './haptics'
 import { startRound, applyTool, onCat, nextTool, nearestSpot, catNavigation } from './care'
 
 const $ = (s) => document.querySelector(s)
@@ -20,7 +21,6 @@ export function game(canvas, camera, change, playDuck) {
   let navigation
   let id = 0,
     state = rounds[0],
-    lastAudio = 0,
     hintTimeout,
     dragId
   const pointer = { x: 0, y: 0, down: false, visible: false }
@@ -99,11 +99,24 @@ export function game(canvas, camera, change, playDuck) {
     $('#sound').setAttribute('aria-label', enabled ? 'Выключить звук' : 'Включить звук')
     $('#waves').setAttribute('d', enabled ? 'M16 9q2 3 0 6M19 6q5 6 0 12' : 'M16 10l5 5M21 10l-5 5')
   }
+  const vibration = haptics(navigator)
+  const vibrationButton = $('#vibration')
+  vibrationButton.hidden = !vibration.supported
+  vibrationButton.onclick = () => {
+    const on = vibration.toggle()
+    vibrationButton.setAttribute('aria-pressed', String(on))
+    vibrationButton.title = on ? 'Выключить вибрацию' : 'Включить вибрацию'
+  }
+  function stopFeedback() {
+    stopToolSound()
+    vibration.stop()
+  }
   function selectTool(i) {
     if (state.done) {
       if (navigation.finished) pop(true)
       return
     }
+    if (state.tool !== i) stopFeedback()
     state.tool = i
     tone(461 + i * 52, 0.12)
     const ready = spots.map((_, spot) => nextTool(state, spot))
@@ -138,10 +151,11 @@ export function game(canvas, camera, change, playDuck) {
           hint(needed < 0 ? 'Тут уже чисто!' : tips[needed])
         }
       }
-      return
+      return false
     }
     if ($('#hint').textContent) hint()
     if (tasks[tool].fraction === 1) {
+      stopFeedback()
       chime(state.done)
       if (state.done) {
         stop()
@@ -150,11 +164,12 @@ export function game(canvas, camera, change, playDuck) {
       } else {
         hint(names[tool] + ' ✓  Выбери другой инструмент', 1700)
       }
-    } else if (performance.now() - lastAudio > 142) {
-      lastAudio = performance.now()
-      tone([401, 538, 279, 731][tool] + Math.random() * 180, 0.104, 0, tool === 1 ? 391 : 864)
+    } else {
+      playToolSound(tool)
+      vibration.pulse(tool, performance.now())
     }
     update()
+    return true
   }
   function move(e) {
     if (dragId != null && dragId !== e.pointerId) return
@@ -175,12 +190,14 @@ export function game(canvas, camera, change, playDuck) {
     canvas.style.cursor = pointer.visible ? 'none' : 'default'
   }
   function stop() {
+    stopFeedback()
     dragId = null
     pointer.down = pointer.visible = false
     canvas.style.cursor = 'default'
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (dragId != null || e.button !== 0) return
+    prepareAudio()
     canvas.setPointerCapture(e.pointerId)
     dragId = e.pointerId
     move(e)
@@ -207,8 +224,14 @@ export function game(canvas, camera, change, playDuck) {
       if (e.pointerType === 'mouse') move(e)
     }
   })
-  canvas.addEventListener('pointercancel', (e) => {
+  function cancel(e) {
     if (dragId === e.pointerId) stop()
+  }
+  canvas.addEventListener('pointercancel', cancel)
+  canvas.addEventListener('lostpointercapture', cancel)
+  canvas.addEventListener('touchend', prepareAudio, { passive: true })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stop()
   })
   canvas.addEventListener('pointerleave', () => {
     if (!pointer.down) stop()
@@ -223,7 +246,7 @@ export function game(canvas, camera, change, playDuck) {
   updateNavigation()
   update()
   return function tick(dt) {
-    if (pointer.down) wash(pointer.x, pointer.y, dt * 1.713)
+    if (pointer.down && !wash(pointer.x, pointer.y, dt * 1.713)) stopFeedback()
     return { state, pointer }
   }
 }

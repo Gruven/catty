@@ -31,3 +31,14 @@ npm run dev
 Модели строятся в браузере из геометрии Three.js. В `src/cat.js` описаны шерсть, мордочки и маска пятен, в `src/bath.js` — ванная и свет, в `src/tools.js` и `src/fx.js` — инструменты и эффекты. Логика раундов и управление находятся в `src/game.js`.
 
 Неподвижная часть сцены рендерится при загрузке и изменении размеров окна. При программном рендеринге WebGL дополнительно кэшируются цвет и глубина шерсти.
+
+## Звук и вибрация
+
+Во время ухода за пятном звучит запись выбранного инструмента. Кнопка с динамиком выключает все звуки. Кнопка с телефоном управляет короткими вибрациями и появляется на сенсорных устройствах, где браузер предоставляет Vibration API. Вибрация зависит также от настроек устройства. В Safari на iPhone она недоступна.
+
+Звуки встроены в сборку. В папке `src/sounds` лежат обработанные фрагменты записей с Freesound под [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Фрагменты обрезаны, отфильтрованы, сведены и зациклены.
+
+- Губка — [cabled_mess](https://freesound.org/people/cabled_mess/sounds/571471/) и [Kuvainraastaja](https://freesound.org/people/Kuvainraastaja/sounds/337769/)
+- Душ — [Zigzag20705](https://freesound.org/people/Zigzag20705/sounds/134984/) и [sofiamadeira](https://freesound.org/people/sofiamadeira/sounds/508689/)
+- Фен — [Q.K.](https://freesound.org/people/Q.K./sounds/56248/)
+- Щётка — [ryanharding95](https://freesound.org/people/ryanharding95/sounds/272423/)
