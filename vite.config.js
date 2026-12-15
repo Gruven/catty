@@ -1,3 +1,9 @@
 import { defineConfig } from 'vite'
-import { viteSingleFile } from 'vite-plugin-singlefile'
-export default defineConfig({ plugins: [viteSingleFile()], base: './' })
+export default defineConfig({
+  base: './',
+  build: {
+    rolldownOptions: {
+      input: ['index.html', 'classic/index.html', 'garden/index.html'],
+    },
+  },
+})

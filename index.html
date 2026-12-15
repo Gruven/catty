@@ -2,64 +2,44 @@
 <html lang="ru">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1,user-scalable=no" />
-    <link rel="icon" href="data:," />
-    <title>Котомойка — купаем котиков</title>
-    <link rel="stylesheet" href="/src/style.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Котомойка — игры с котиками</title>
+    <meta
+      name="description"
+      content="Две игры в 3D. Искупай пушистых котят в пенной ванне или отмой котиков из шланга в саду."
+    />
+    <link rel="icon" href="/src/paw.png" />
+    <link rel="stylesheet" href="/src/home.css" />
   </head>
   <body>
-    <div id="loading" role="status">Набираем ванну…</div>
-    <canvas id="game" aria-label="Котик в ванне"></canvas>
-    <header>
+    <div class="sky" aria-hidden="true">
+      <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+    </div>
+    <main>
       <h1>
-        <img id="i4" alt="" /><span data-text="Котомойка">Кото<b>мойка</b></span>
+        <img src="/src/paw.png" alt="" /><span>Кото<b>мойка</b></span>
       </h1>
-      <section class="progress" aria-label="Чистота">
-        <img id="i5" alt="" />
-        <div>
-          <strong>Чистота</strong><output>0%</output>
-          <div class="track"><div></div></div>
-        </div>
-      </section>
-      <nav>
-        <button id="sound" aria-label="Выключить звук">
-          <svg viewBox="0 0 24 24">
-            <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" />
-            <path id="waves" d="M16 9q2 3 0 6M19 6q5 6 0 12" />
-          </svg>
-        </button>
-        <button id="vibration" aria-label="Вибрация" aria-pressed="true" title="Выключить вибрацию" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="7" y="4" width="10" height="16" rx="2" />
-            <path class="vibrating" d="M3 8q-2 4 0 8M21 8q2 4 0 8" />
-            <path class="muted" d="M3 3l18 18" />
-          </svg>
-        </button>
-        <button id="help" aria-label="Как играть">?</button>
+      <h2><img src="/src/stars.png" alt="" />Выбери игру<img src="/src/stars.png" alt="" /></h2>
+      <nav aria-label="Игры">
+        <a href="./classic/">
+          <div class="scene">
+            <img src="/src/classic.webp" alt="Рыжий котёнок в ванне с пеной и жёлтой уточкой" />
+          </div>
+          <div class="info">
+            <h3>Пенная ванна</h3>
+            <p>Намыль, смой, высуши и расчеши</p>
+          </div>
+          <span class="play">Играть</span>
+        </a>
+        <a href="./garden/">
+          <div class="scene"><img src="/src/garden.webp" alt="Полосатая кошка под струёй воды в саду" /></div>
+          <div class="info">
+            <h3>Летний душ</h3>
+            <p>Смой грязь из шланга со всех сторон</p>
+          </div>
+          <span class="play">Играть</span>
+        </a>
       </nav>
-    </header>
-    <section class="switch" aria-label="Выбор котика">
-      <button id="prev" aria-label="Предыдущий котик">
-        <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
-      </button>
-      <div class="identity"><span id="name">Персик</span><small id="number" aria-live="polite"></small></div>
-      <button id="next" aria-label="Следующий котик">
-        <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
-      </button>
-    </section>
-    <section class="tools" aria-label="Инструменты">
-      <button aria-pressed="true"><img id="i0" alt="" />Губка</button>
-      <button aria-pressed="false"><img id="i1" alt="" />Душ</button>
-      <button aria-pressed="false"><img id="i2" alt="" />Фен</button>
-      <button aria-pressed="false"><img id="i3" alt="" />Щётка</button>
-    </section>
-    <div id="hint" role="status"></div>
-    <dialog>
-      <button id="close" aria-label="Закрыть">×</button>
-      <h2>Как играть</h2>
-      <div id="description"></div>
-      <button id="ok">Понятно</button>
-    </dialog>
-    <script type="module" src="/src/main.js"></script>
+    </main>
   </body>
 </html>

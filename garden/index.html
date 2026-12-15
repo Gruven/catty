@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Летний душ · Котомойка</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/src/garden/garden.css" />
+  </head>
+  <body>
+    <canvas aria-label="Котик на деревянной площадке. Удерживай, чтобы поливать водой."></canvas>
+    <header>
+      <a href="../" aria-label="Выбор игры" title="Выбор игры"
+        ><svg viewBox="0 0 24 24"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z" /></svg
+      ></a>
+      <div class="progress">
+        <svg viewBox="0 0 24 24">
+          <path fill="#48cafa" stroke="#1bacec" d="M12 2C10 6 4 11 4 15a8 8 0 0 0 16 0c0-4-6-9-8-13Z" />
+          <path stroke="white" d="M8 15q0 3 3 4" />
+        </svg>
+        <div>
+          Чистота <output>0%</output>
+          <div class="meter"><div></div></div>
+        </div>
+      </div>
+      <button id="sound" aria-label="Выключить звук">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3Z" fill="currentColor" />
+          <path id="waves" d="M16 9q2 3 0 6M19 6q5 6 0 12" />
+        </svg>
+      </button>
+      <button id="help" aria-label="Как играть">?</button>
+    </header>
+    <section class="cats">
+      <button id="prev" aria-label="Предыдущий котик">
+        <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
+      </button>
+      <strong></strong>
+      <button id="next" aria-label="Следующий котик">
+        <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
+      </button>
+    </section>
+    <div class="rotate">
+      <button aria-label="Повернуть влево" id="left">
+        <svg viewBox="0 0 32 32"><path d="M8 10C25 6 40 22 17 23H5m5-6-6 6 6 6" /></svg>
+      </button>
+      <button aria-label="Повернуть вправо" id="right">
+        <svg viewBox="0 0 32 32"><path d="M8 10C25 6 40 22 17 23H5m5-6-6 6 6 6" /></svg>
+      </button>
+    </div>
+    <footer>
+      <p id="hint" role="status">Удерживай, чтобы поливать котика</p>
+      <nav aria-label="Управление">
+        <button aria-pressed="true">
+          <svg viewBox="0 0 36 32">
+            <path stroke="#e09333" stroke-width="7" d="m6 26 6-6" />
+            <path d="M15 17 29 3M18 20 32 6M12 14 23 3" /></svg
+          >Струя
+        </button>
+        <button aria-pressed="false">
+          <svg viewBox="0 0 36 32">
+            <path stroke="#e09333" stroke-width="7" d="m6 26 6-6" />
+            <path d="M12 12 14 4M19 13 27 5M21 20 32 18M22 25l9 1M9 10V6" /></svg
+          >Душ
+        </button>
+        <button aria-pressed="false">
+          <svg viewBox="0 0 36 32"><path d="M6 17c0-15 24-15 24 0S7 32 6 17m-4 5 4-6 7 3" /></svg>Поворот
+        </button>
+      </nav>
+    </footer>
+    <dialog>
+      <button id="close" aria-label="Закрыть">×</button>
+      <h2>Как играть</h2>
+      <p>
+        Проводи струёй по грязи. «Душ» смывает её широкой полосой, а «Струя» быстрее очищает небольшие пятна.
+      </p>
+      <p>
+        Чтобы заглянуть за спину, выбери «Поворот» и веди пальцем по экрану. Можно также вращать двумя
+        пальцами или правой кнопкой мыши. Своди и разводи пальцы или крути колёсико для приближения.
+      </p>
+      <button id="ok">Понятно</button>
+    </dialog>
+    <dialog id="victory">
+      <h2>Все котики чистые!</h2>
+      <p>Теперь можно греться на солнышке.</p>
+      <button id="again">Играть снова</button>
+    </dialog>
+    <div id="load">Подключаем шланг…</div>
+    <script type="module" src="/src/garden/main.js"></script>
+  </body>
+</html>

@@ -447,3 +447,32 @@ dialog h2 {
     height: 10.74rem;
   }
 }
+.home {
+  width: 6.52rem;
+  height: 6.52rem;
+  border-radius: 50%;
+  background: #fffdfa;
+  color: inherit;
+  pointer-events: auto;
+  box-shadow: var(--shadow);
+  display: grid;
+  place-items: center;
+}
+.home:hover {
+  color: var(--pink);
+}
+@media (min-aspect-ratio: 79/100) and (max-aspect-ratio: 11/10) {
+  nav {
+    gap: 0.75rem;
+  }
+  nav button,
+  .home {
+    width: 5rem;
+    height: 5rem;
+  }
+}
+@media (max-aspect-ratio: 79/100) {
+  nav {
+    gap: 1.18rem;
+  }
+}
