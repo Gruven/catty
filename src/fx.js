@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { group, oval, mesh, line, vec, rng, paint, pi, sin, cos, min, max } from './model'
+import { group, oval, line, rng, paint, pi, sin, cos } from './model'
 import { star, tool } from './tools'
 import { suds } from './bath'
 import { foam, water, nextTool, SHOWER, DRYER, BRUSH } from './care'
@@ -65,15 +65,7 @@ export function effects(scene) {
     const d = droplet(scene, x, y + 0.961, 2.011, 1)
     droplet(d, 0.174, 0.135, -0.012, 0.56)
     const sparkle = star(scene, x, y + 1.031, 2.85, 0.21)
-    const ring = mesh(
-      scene,
-      new T.TorusGeometry(0.35, 0.023, 6, 40),
-      paint('#65fff6', 0.4),
-      x,
-      y + 1.031,
-      2.95,
-    )
-    return { o, d, sparkle, ring, s: o.scale.x }
+    return { o, d, sparkle, s: o.scale.x }
   })
   const tools = [0, 1, 2, 3].map((i) => {
     const g = group(scene, 0, 0, 6)
@@ -107,15 +99,13 @@ export function effects(scene) {
       if (height > 11 && i < 3) obj.position.y += (height - 10) * 0.203
       obj.visible = Math.abs(x) < width * 0.5 + 0.43
     })
-    lather.forEach(({ o, d, s, sparkle, ring }, i) => {
+    lather.forEach(({ o, d, s, sparkle }, i) => {
       const l = foam(state, i),
         wet = water(state, i)
       const needed = nextTool(state, i)
       sparkle.visible = needed === BRUSH
       sparkle.rotation.z = 0.24 * sin(t * 3 + i)
       sparkle.scale.setScalar((0.22 + 0.038 * sin(t * 4 + i)) * (1 - 0.5 * tasks[BRUSH].values[i]))
-      ring.visible = needed === tool && (tool !== 0 || tasks[tool].values[i] > 0)
-      ring.scale.setScalar(1.27 - 0.46 * tasks[tool].values[i] + 0.04 * sin(t * 3 + i))
       o.visible = l > 0.002
       d.visible = wet > 0.002
       o.scale.setScalar(s * Math.sqrt(l) * (1 + 0.05 * sin(5 * t + i)))

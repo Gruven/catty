@@ -71,6 +71,108 @@ export const cats = [
     eye: '#52c9a5',
     fluff: 1.21,
   },
+  {
+    name: 'Тимоша',
+    pattern: 'tortoise',
+    coat: '#493239',
+    stripe: '#f49740',
+    light: '#ffedca',
+    eye: '#adcb43',
+    ears: 1.04,
+    fluff: 1.15,
+  },
+  {
+    name: 'Зефир',
+    pattern: 'ragdoll',
+    coat: '#fff8e9',
+    stripe: '#9294ae',
+    light: '#fffaff',
+    eye: '#5ebaff',
+    ears: 0.92,
+    fluff: 1.54,
+    eyeWidth: 0.51,
+  },
+  {
+    name: 'Тучка',
+    pattern: 'moon',
+    coat: '#484f70',
+    stripe: '#2c314b',
+    light: '#ebeeff',
+    eye: '#ffb736',
+    ears: 1.04,
+    nose: '#d28395',
+  },
+  {
+    name: 'Пончик',
+    pattern: 'honey',
+    coat: '#ffd37c',
+    stripe: '#b85b29',
+    light: '#fff1d2',
+    eye: '#9e5323',
+    ears: 0.9,
+    fluff: 1.36,
+    eyeWidth: 0.52,
+  },
+  {
+    name: 'Бусинка',
+    pattern: 'pastel',
+    coat: '#fffaf3',
+    stripe: '#a0a9c5',
+    light: '#fff8f1',
+    eye: '#58c3eb',
+    rightEye: '#7dc885',
+    fluff: 1.19,
+  },
+  {
+    name: 'Рыжик',
+    pattern: 'fox',
+    coat: '#f16a2a',
+    stripe: '#9a3823',
+    light: '#fff4db',
+    eye: '#58b978',
+    ears: 1.09,
+    nose: '#923e3b',
+  },
+  {
+    name: 'Мята',
+    pattern: 'silver',
+    coat: '#a3c4c6',
+    stripe: '#466473',
+    light: '#ebfffa',
+    eye: '#44dfb5',
+    ears: 0.92,
+    fluff: 1.42,
+  },
+  {
+    name: 'Барсик',
+    pattern: 'domino',
+    coat: '#fffdf8',
+    stripe: '#33303a',
+    light: '#fff9f5',
+    eye: '#ebb84b',
+    eyeWidth: 0.498,
+  },
+  {
+    name: 'Корица',
+    pattern: 'marble',
+    coat: '#c67c54',
+    stripe: '#6a352d',
+    light: '#ffe9ca',
+    eye: '#87da8d',
+    ears: 1.05,
+    fluff: 1.24,
+  },
+  {
+    name: 'Пиксель',
+    pattern: 'split',
+    coat: '#303344',
+    stripe: '#ff9d38',
+    light: '#fff5e0',
+    eye: '#ffa639',
+    rightEye: '#54bff3',
+    ears: 1.03,
+    fluff: 1.17,
+  },
 ]
 export const spots = [
   [-1.28, 0.86, 0.37],
@@ -144,6 +246,9 @@ function smooth(a, b, t) {
   t = min(1, max(0, (t - a) / (b - a)))
   return t * t * (3 - 2 * t)
 }
+const cream = rgb('#ffc998')
+const blush = rgb('#ff837d')
+const moonlight = rgb('#fff2bc')
 function coatColor(id, part, x, y, base, stripe, white) {
   const a = abs(x),
     c = base.clone()
@@ -184,19 +289,59 @@ function coatColor(id, part, x, y, base, stripe, white) {
       const heart = (x / 0.48) ** 2 + ((y - 0.96) / 0.46 - 0.55 * Math.sqrt(a / 0.48)) ** 2
       const cap = smooth(1.45, 1.61, a + 0.61 * y + 0.29 * x)
       c.lerp(stripe, max(cap, 1 - smooth(0.74, 0.97, heart)))
+    } else if (pattern === 'tortoise') {
+      const patches = sin(4 * x - 1.6 * y) + 0.55 * cos(7 * y + x) + 0.32 * sin(9 * x + 6 * y)
+      c.lerp(stripe, smooth(0.05, 0.46, patches))
+      c.lerp(white, 1 - smooth(0.06, 0.17, abs(x + 0.16 * y)))
+    } else if (pattern === 'ragdoll') {
+      const mask = smooth(0.35, 0.68, a + 0.52 * y) * (1 - smooth(1.48, 2.38, a + 0.37 * y))
+      c.lerp(stripe, mask)
+    } else if (pattern === 'moon') {
+      // A warm crescent against the blue-grey coat.
+      const outer = 1 - smooth(0.34, 0.39, Math.hypot(x, y - 1.03))
+      const inner = smooth(0.295, 0.35, Math.hypot(x - 0.135, y - 1.125))
+      c.lerp(moonlight, outer * inner)
+    } else if (pattern === 'honey') {
+      const cap = smooth(0.7, 0.82, y + 0.38 * a + 0.12 * cos(5 * x))
+      c.lerp(stripe, cap * (0.75 + 0.25 * stripes))
+      c.lerp(white, 1 - smooth(0.18, 0.27, abs(a - 1.52) + abs(y - 0.56) * 0.45))
+    } else if (pattern === 'pastel') {
+      c.lerp(stripe, 1 - smooth(1, 1.12, ((x - 1.17) / 1.01) ** 2 + ((y - 0.14) / 0.96) ** 2))
+      c.lerp(cream, smooth(0.9, 1.08, y - 0.55 * x))
+    } else if (pattern === 'fox') {
+      const blaze = a + 0.48 * y - 0.44
+      c.lerp(white, 1 - smooth(0.0, 0.08, blaze))
+      c.lerp(stripe, 0.85 * stripes * smooth(0.28, 0.65, a))
+    } else if (pattern === 'silver') {
+      const bands = cos(13 * (a - 0.32 * y + 0.13 * sin(3 * y)))
+      c.lerp(stripe, smooth(0.1, 0.79, bands) * smooth(0.24, 1.22, y + 0.4 * a))
+      c.lerp(white, 1 - smooth(0.09, 0.32, abs(y - 0.39 + 0.35 * a)))
+    } else if (pattern === 'domino') {
+      const mask = ((a - 0.97) / 0.99) ** 2 + (y / 0.785) ** 2
+      c.lerp(stripe, 1 - smooth(0.96, 1.12, mask))
+      c.lerp(stripe, smooth(1.12, 1.22, y + 0.21 * a))
+    } else if (pattern === 'marble') {
+      const waves = 7 * y + 2.35 * sin(3 * x + 0.56 * y) + 1.55 * sin(6 * x)
+      c.lerp(stripe, smooth(-0.32, 0.68, cos(waves)) * smooth(0.2, 0.8, y + 0.59 * a))
+    } else if (pattern === 'split') {
+      const half = smooth(-0.04, 0.04, x + 0.034 * sin(8 * y))
+      c.lerp(stripe, half)
+      c.multiplyScalar(1 - 0.24 * stripes)
     } else if (pattern !== 'snow') c.lerp(stripe, stripes)
     const bib = -0.47 + 0.151 * cos(a * 3.1) + 0.72 * Math.exp(-a * a * 3.34)
     if (pattern === 'point')
       c.lerp(white, 0.84 * (1 - smooth(0.25, 1.05, (x / 0.99) ** 2 + ((y + 0.66) / 0.54) ** 2)))
     else c.lerp(white, 1 - smooth(-0.04, 0.084, y - bib))
-    c.lerp(rgb('#ff837d'), 0.78 * Math.exp(-(((a - 1.42) / 0.343) ** 2 + ((y + 0.468) / 0.194) ** 2)))
+    c.lerp(blush, 0.78 * Math.exp(-(((a - 1.42) / 0.343) ** 2 + ((y + 0.468) / 0.194) ** 2)))
     c.multiplyScalar(1.007 + 0.005 * y)
   } else if (part === 'body') {
     c.lerp(stripe, 1 - smooth(0.07, 0.17, abs(y - 0.15 + 0.2 * a)))
     c.lerp(white, 1 - smooth(0.77, 0.94, a + 0.24 * y))
     c.multiplyScalar(0.99 - 0.29 * smooth(0.0, 0.56, y))
   } else if (part === 'ear') {
-    if (['calico', 'point', 'heart'].includes(pattern)) c.copy(stripe)
+    if (['calico', 'point', 'heart', 'ragdoll', 'domino', 'honey'].includes(pattern)) c.copy(stripe)
+    if ((pattern === 'split' && x > 0) || (pattern === 'tortoise' && x < 0)) c.copy(stripe)
+    if (pattern === 'pastel') c.copy(x > 0 ? stripe : cream)
     c.lerp(white, 0.16 * (1 - y))
   } else c.copy(pattern === 'point' ? stripe : white)
   return c
@@ -359,7 +504,7 @@ export function kitten(id) {
       ],
       0.045,
     )
-    const w = id === 1 ? 0.506 : 0.479
+    const w = cat.eyeWidth ?? (id === 1 ? 0.506 : 0.479)
     oval(eye, '#592f24', 0, 0.015, -0.019, w + 0.017, 0.528, 0.208)
     const eyePaint = i === 1 && cat.rightEye ? iris.clone() : iris
     if (eyePaint !== iris) eyePaint.uniforms.amber.value.copy(rgb(cat.rightEye))

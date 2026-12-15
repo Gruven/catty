@@ -1,6 +1,17 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { startRound, applyTool, nextTool, foam, water, SPONGE, SHOWER, DRYER, BRUSH } from '../src/care.js'
+import {
+  catNavigation,
+  startRound,
+  applyTool,
+  nextTool,
+  foam,
+  water,
+  SPONGE,
+  SHOWER,
+  DRYER,
+  BRUSH,
+} from '../src/care.js'
 
 const spots = Array.from({ length: 6 }, (_, i) => [i * 2, 0, 0.3])
 
@@ -60,4 +71,44 @@ test('interleaved spots in arbitrary order, with independent rounds', () => {
   }
   assert.equal(cat.done, true)
   assert.deepEqual(other, startRound(spots))
+})
+
+test('highlight both directions only on clean cats with unfinished neighbors', () => {
+  const rounds = Array.from({ length: 18 }, () => startRound(spots))
+  assert.deepEqual(catNavigation(rounds, 0), {
+    clean: 0,
+    finished: false,
+    highlight: false,
+    previous: 17,
+    next: 1,
+  })
+  for (const id of [0, 1, 2, 17]) rounds[id].done = true
+  assert.deepEqual(catNavigation(rounds, 0), {
+    clean: 4,
+    finished: false,
+    highlight: true,
+    previous: 16,
+    next: 3,
+  })
+  assert.equal(catNavigation(rounds, 3).highlight, false)
+})
+
+test('the last unfinished cat can be anywhere, and the final one unlocks the celebration', () => {
+  const rounds = Array.from({ length: 18 }, () => startRound(spots))
+  for (const i of [...rounds.keys()].filter((i) => i !== 7).concat(7)) {
+    for (const tool of [SPONGE, SHOWER, DRYER, BRUSH]) {
+      for (let j = 0; j < spots.length; j++) use(rounds[i], tool, j)
+    }
+    const nav = catNavigation(rounds, i)
+    assert.equal(nav.highlight, i !== 7)
+    assert.equal(nav.finished, i === 7)
+    if (nav.clean === 17) assert.deepEqual([nav.next, nav.previous], [7, 7])
+  }
+  assert.deepEqual(catNavigation(rounds, 7), {
+    clean: 18,
+    finished: true,
+    highlight: false,
+    previous: 6,
+    next: 8,
+  })
 })

@@ -67,3 +67,18 @@ export function foam(round, i) {
 export function water(round, i) {
   return round.tasks[SHOWER].values[i] * (1 - round.tasks[DRYER].values[i])
 }
+
+// While the arrows are highlighted, navigate directly to an unfinished cat.
+export function catNavigation(rounds, id) {
+  const clean = rounds.filter((round) => round.done).length
+  const finished = clean === rounds.length
+  const highlight = rounds[id].done && !finished
+  function neighbor(direction) {
+    let candidate = id
+    do {
+      candidate = (candidate + direction + rounds.length) % rounds.length
+    } while (highlight && rounds[candidate].done)
+    return candidate
+  }
+  return { clean, finished, highlight, previous: neighbor(-1), next: neighbor(1) }
+}

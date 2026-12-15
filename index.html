@@ -35,7 +35,7 @@
       <button id="prev" aria-label="Предыдущий котик">
         <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
       </button>
-      <div class="identity"><span id="name">Персик</span><small id="number"></small></div>
+      <div class="identity"><span id="name">Персик</span><small id="number" aria-live="polite"></small></div>
       <button id="next" aria-label="Следующий котик">
         <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
       </button>
@@ -51,7 +51,7 @@
       <button id="close" aria-label="Закрыть">×</button>
       <h2>Как играть</h2>
       <div id="description"></div>
-      <button id="ok">Понятно</button><button id="again" hidden>Ещё раз</button>
+      <button id="ok">Понятно</button>
     </dialog>
     <script type="module" src="/src/main.js"></script>
   </body>

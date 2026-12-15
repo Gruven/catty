@@ -183,6 +183,28 @@ output {
   height: 5.04rem;
   color: #704a46;
 }
+.switch.highlight button {
+  position: relative;
+  color: white;
+  background: linear-gradient(#ff93b9, #fb518a);
+  box-shadow:
+    0 0.45rem #d83a72,
+    0 0 0 0.36rem white,
+    0 0.35rem 1.65rem 0.52rem #ff5796a1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .switch.highlight button {
+    animation: arrow-glow 1.5s ease-in-out infinite alternate;
+  }
+}
+@keyframes arrow-glow {
+  to {
+    box-shadow:
+      0 0.45rem #d83a72,
+      0 0 0 0.36rem white,
+      0 0.35rem 1.95rem 0.95rem #ff5796cf;
+  }
+}
 .switch svg {
   width: 67%;
   stroke-width: 3.7;
@@ -330,12 +352,6 @@ dialog h2 {
   color: white;
   font-size: 2.2rem;
   border: 0.43rem solid white;
-}
-#again {
-  background: none;
-  box-shadow: none;
-  margin: 2.4rem auto -1rem;
-  color: #976574;
 }
 [hidden] {
   display: none;

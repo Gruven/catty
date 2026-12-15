@@ -1,6 +1,6 @@
 import { spots, cats } from './cat'
 import { tone, chime, enabled, toggle } from './audio'
-import { startRound, applyTool, onCat, nextTool, nearestSpot } from './care'
+import { startRound, applyTool, onCat, nextTool, nearestSpot, catNavigation } from './care'
 
 const $ = (s) => document.querySelector(s)
 const buttons = [...document.querySelectorAll('.tools button')]
@@ -15,13 +15,13 @@ const meters = buttons.map((button) => button.appendChild(document.createElement
 const names = buttons.map((button) => button.textContent.trim())
 const dialog = $('dialog')
 const fresh = () => startRound(spots)
-const rounds = cats.map(fresh)
 export function game(canvas, camera, change, playDuck) {
+  let rounds = cats.map(fresh)
+  let navigation
   let id = 0,
     state = rounds[0],
     lastAudio = 0,
     hintTimeout,
-    winTimeout,
     dragId
   const pointer = { x: 0, y: 0, down: false, visible: false }
   function hint(text = '', duration = 1920) {
@@ -35,13 +35,9 @@ export function game(canvas, camera, change, playDuck) {
     const p = Math.floor(25 * tasks.reduce((sum, task) => sum + task.fraction, 0))
     $('output').textContent = p + '%'
     $('.track div').style.width = p + '%'
-    if ($('#name').textContent !== cats[id].name || !$('#number').textContent) {
-      $('#name').textContent = cats[id].name
-      $('#number').textContent = id + 1 + ' / ' + cats.length
-    }
     buttons.forEach((b, i) => {
       const percent = Math.floor(tasks[i].fraction * 100)
-      const active = String(tool === i)
+      const active = String(!state.done && tool === i)
       if (b.getAttribute('aria-pressed') !== active) b.setAttribute('aria-pressed', active)
       if (meters[i].style.getPropertyValue('--filled') === percent + '%') return
       b.classList.toggle('checked', percent === 100)
@@ -49,35 +45,46 @@ export function game(canvas, camera, change, playDuck) {
       meters[i].style.setProperty('--filled', percent + '%')
     })
   }
-  function switchCat(dir, restart = false) {
-    clearTimeout(winTimeout)
+  function updateNavigation() {
+    navigation = catNavigation(rounds, id)
+    $('.switch').classList.toggle('highlight', navigation.highlight)
+    $('#name').textContent = cats[id].name
+    $('#number').textContent = state.done
+      ? 'Чистых ' + navigation.clean + ' из ' + cats.length
+      : id + 1 + ' / ' + cats.length
+    $('#prev').setAttribute('aria-label', 'Предыдущий котик — ' + cats[navigation.previous].name)
+    $('#next').setAttribute('aria-label', 'Следующий котик — ' + cats[navigation.next].name)
+  }
+  function showCat(index) {
     if (dialog.open) dialog.close()
     stop()
-    id = (id + dir + cats.length) % cats.length
-    if (restart && rounds[id].done) rounds[id] = fresh()
+    if (index !== id) change(index)
+    id = index
     state = rounds[id]
-    if (dir) change(id)
     hint()
     tone(411, 0.19, 0, 718)
+    updateNavigation()
     update()
   }
+  function restart() {
+    rounds = cats.map(fresh)
+    showCat(0)
+  }
   function pop(win) {
-    clearTimeout(winTimeout)
+    if (win && !navigation.finished) return
     stop()
     hint()
-    $('dialog h2').textContent = win ? cats[id].name + ' сияет!' : 'Как играть'
+    $('dialog h2').textContent = win ? 'Все котики сияют!' : 'Как играть'
     $('#description').textContent = win
-      ? 'Шёрстка чистая и пушистая. Искупаем ещё одного котика?'
+      ? 'Все ' + cats.length + ' котиков чистые и пушистые. Спасибо за заботу!'
       : 'Выбери любое пятнышко. Намыль его губкой, смой пену душем, высуши капли феном и проведи щёткой по звёздочке. Можешь менять инструменты и переходить к другим пятнышкам в любой момент.'
-    $('#ok').textContent = win ? 'Следующий котик' : 'Играть'
-    $('#again').hidden = !win
-    $('#ok').onclick = () => (win ? switchCat(1, true) : dialog.close())
+    $('#ok').textContent = win ? 'Играть снова' : 'Играть'
+    $('#ok').onclick = win ? restart : () => dialog.close()
     if (!dialog.open) dialog.showModal()
   }
-  $('#prev').onclick = () => switchCat(-1)
-  $('#next').onclick = () => switchCat(1)
+  $('#prev').onclick = () => showCat(navigation.previous)
+  $('#next').onclick = () => showCat(navigation.next)
   $('#help').onclick = () => pop(false)
-  $('#again').onclick = () => switchCat(0, true)
   $('#close').onclick = () => dialog.close()
   dialog.addEventListener('click', (e) => {
     const { left, top, right, bottom } = dialog.getBoundingClientRect()
@@ -93,7 +100,10 @@ export function game(canvas, camera, change, playDuck) {
     $('#waves').setAttribute('d', enabled ? 'M16 9q2 3 0 6M19 6q5 6 0 12' : 'M16 10l5 5M21 10l-5 5')
   }
   function selectTool(i) {
-    if (state.done) return pop(true)
+    if (state.done) {
+      if (navigation.finished) pop(true)
+      return
+    }
     state.tool = i
     tone(461 + i * 52, 0.12)
     const ready = spots.map((_, spot) => nextTool(state, spot))
@@ -135,7 +145,8 @@ export function game(canvas, camera, change, playDuck) {
       chime(state.done)
       if (state.done) {
         stop()
-        winTimeout = setTimeout(() => pop(true), 1150)
+        updateNavigation()
+        if (navigation.finished) pop(true)
       } else {
         hint(names[tool] + ' ✓  Выбери другой инструмент', 1700)
       }
@@ -160,7 +171,7 @@ export function game(canvas, camera, change, playDuck) {
     }
     pointer.x = x
     pointer.y = y
-    pointer.visible = pointer.down || (onCat(x, y) && e.pointerType !== 'touch')
+    pointer.visible = !state.done && (pointer.down || (onCat(x, y) && e.pointerType !== 'touch'))
     canvas.style.cursor = pointer.visible ? 'none' : 'default'
   }
   function stop() {
@@ -179,9 +190,13 @@ export function game(canvas, camera, change, playDuck) {
       stop()
       return
     }
-    pointer.down = pointer.visible = true
     hint()
-    if (state.done) return pop(true)
+    if (state.done) {
+      stop()
+      if (navigation.finished) pop(true)
+      return
+    }
+    pointer.down = pointer.visible = true
     wash(pointer.x, pointer.y, 0.51, true)
   })
   canvas.addEventListener('pointermove', move)
@@ -201,10 +216,11 @@ export function game(canvas, camera, change, playDuck) {
   window.addEventListener('blur', stop)
   window.addEventListener('keydown', (e) => {
     if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return
-    if (e.key === 'ArrowRight') switchCat(1)
-    if (e.key === 'ArrowLeft') switchCat(-1)
+    if (e.key === 'ArrowRight') showCat(navigation.next)
+    if (e.key === 'ArrowLeft') showCat(navigation.previous)
     if (/^[1-4]$/.test(e.key)) buttons[+e.key - 1].click()
   })
+  updateNavigation()
   update()
   return function tick(dt) {
     if (pointer.down) wash(pointer.x, pointer.y, dt * 1.713)
