@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { cats } from '../src/cat.js'
 import assert from 'node:assert/strict'
 import {
   catNavigation,
@@ -74,27 +75,27 @@ test('interleaved spots in arbitrary order, with independent rounds', () => {
 })
 
 test('highlight both directions only on clean cats with unfinished neighbors', () => {
-  const rounds = Array.from({ length: 18 }, () => startRound(spots))
+  const rounds = cats.map(() => startRound(spots))
   assert.deepEqual(catNavigation(rounds, 0), {
     clean: 0,
     finished: false,
     highlight: false,
-    previous: 17,
+    previous: rounds.length - 1,
     next: 1,
   })
-  for (const id of [0, 1, 2, 17]) rounds[id].done = true
+  for (const id of [0, 1, 2, rounds.length - 1]) rounds[id].done = true
   assert.deepEqual(catNavigation(rounds, 0), {
     clean: 4,
     finished: false,
     highlight: true,
-    previous: 16,
+    previous: rounds.length - 2,
     next: 3,
   })
   assert.equal(catNavigation(rounds, 3).highlight, false)
 })
 
 test('the last unfinished cat can be anywhere, and the final one unlocks the celebration', () => {
-  const rounds = Array.from({ length: 18 }, () => startRound(spots))
+  const rounds = cats.map(() => startRound(spots))
   for (const i of [...rounds.keys()].filter((i) => i !== 7).concat(7)) {
     for (const tool of [SPONGE, SHOWER, DRYER, BRUSH]) {
       for (let j = 0; j < spots.length; j++) use(rounds[i], tool, j)
@@ -102,10 +103,10 @@ test('the last unfinished cat can be anywhere, and the final one unlocks the cel
     const nav = catNavigation(rounds, i)
     assert.equal(nav.highlight, i !== 7)
     assert.equal(nav.finished, i === 7)
-    if (nav.clean === 17) assert.deepEqual([nav.next, nav.previous], [7, 7])
+    if (nav.clean === rounds.length - 1) assert.deepEqual([nav.next, nav.previous], [7, 7])
   }
   assert.deepEqual(catNavigation(rounds, 7), {
-    clean: 18,
+    clean: rounds.length,
     finished: true,
     highlight: false,
     previous: 6,

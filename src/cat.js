@@ -17,7 +17,7 @@ import {
   pow,
   sqrt,
   rgb,
-} from './model'
+} from './model.js'
 
 export const cats = [
   { name: 'Персик', coat: '#ffab44', stripe: '#db621d', light: '#fff5da', eye: '#b96824' },
@@ -173,6 +173,28 @@ export const cats = [
     ears: 1.03,
     fluff: 1.17,
   },
+  {
+    name: 'Байтик',
+    pattern: 'pixelHeart',
+    coat: '#485572',
+    stripe: '#25293f',
+    light: '#f3fbff',
+    eye: '#46e3ea',
+    ears: 1.07,
+    nose: '#de768a',
+  },
+  {
+    name: 'Кнопа',
+    pattern: 'daisy',
+    coat: '#ffdeae',
+    stripe: '#bd6848',
+    light: '#fffaf0',
+    eye: '#88cc64',
+    ears: 0.91,
+    fluff: 1.46,
+    eyeWidth: 0.515,
+    nose: '#c35960',
+  },
 ]
 export const spots = [
   [-1.28, 0.86, 0.37],
@@ -249,6 +271,8 @@ function smooth(a, b, t) {
 const cream = rgb('#ffc998')
 const blush = rgb('#ff837d')
 const moonlight = rgb('#fff2bc')
+const pollen = rgb('#ffba37')
+const pixelHeart = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000']
 function coatColor(id, part, x, y, base, stripe, white) {
   const a = abs(x),
     c = base.clone()
@@ -327,6 +351,19 @@ function coatColor(id, part, x, y, base, stripe, white) {
       const half = smooth(-0.04, 0.04, x + 0.034 * sin(8 * y))
       c.lerp(stripe, half)
       c.multiplyScalar(1 - 0.24 * stripes)
+    } else if (pattern === 'pixelHeart') {
+      c.lerp(stripe, stripes * smooth(0.55, 0.84, a))
+      const row = Math.floor((1.42 - y) / 0.147)
+      const column = Math.floor(x / 0.147 + 3.5)
+      if (pixelHeart[row]?.[column] === '1') c.copy(white)
+    } else if (pattern === 'daisy') {
+      const cap = smooth(0.55, 0.69, y + 0.33 * a + 0.085 * cos(6 * x))
+      c.lerp(stripe, max(cap, 0.64 * stripes))
+      const v = y - 1.02
+      const radius = Math.hypot(x, v)
+      const edge = 0.335 + 0.095 * sin(5 * Math.atan2(v, x))
+      c.lerp(white, 1 - smooth(edge - 0.04, edge + 0.04, radius))
+      c.lerp(pollen, 1 - smooth(0.105, 0.155, radius))
     } else if (pattern !== 'snow') c.lerp(stripe, stripes)
     const bib = -0.47 + 0.151 * cos(a * 3.1) + 0.72 * Math.exp(-a * a * 3.34)
     if (pattern === 'point')
@@ -339,7 +376,8 @@ function coatColor(id, part, x, y, base, stripe, white) {
     c.lerp(white, 1 - smooth(0.77, 0.94, a + 0.24 * y))
     c.multiplyScalar(0.99 - 0.29 * smooth(0.0, 0.56, y))
   } else if (part === 'ear') {
-    if (['calico', 'point', 'heart', 'ragdoll', 'domino', 'honey'].includes(pattern)) c.copy(stripe)
+    if (['calico', 'point', 'heart', 'ragdoll', 'domino', 'honey', 'daisy', 'pixelHeart'].includes(pattern))
+      c.copy(stripe)
     if ((pattern === 'split' && x > 0) || (pattern === 'tortoise' && x < 0)) c.copy(stripe)
     if (pattern === 'pastel') c.copy(x > 0 ? stripe : cream)
     c.lerp(white, 0.16 * (1 - y))
