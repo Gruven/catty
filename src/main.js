@@ -2,6 +2,7 @@ import * as T from 'three'
 import { bakeRoom, duck, suds } from './bath'
 import { kitten, cacheCoat } from './cat'
 import { icons } from './tools'
+import { SPONGE, water } from './care'
 import { game } from './game'
 import { effects } from './fx'
 import { shade, sin, min, max, rng } from './model'
@@ -27,18 +28,32 @@ let width,
   cat = kitten(0)
 if (software) cacheCoat(cat, renderer)
 scene.add(cat.root)
-const allCats = [cat]
+// Keep progress in the game state, independently of the three most recent models.
+const models = new Map([[0, cat]])
 let bounce = -10
 const tick = game(
   canvas,
   camera,
   (id) => {
     scene.remove(cat.root)
-    if (!allCats[id]) {
-      allCats[id] = kitten(id)
-      if (software) cacheCoat(allCats[id], renderer)
+    if (models.has(id)) {
+      cat = models.get(id)
+      models.delete(id)
+    } else {
+      if (models.size === 3) {
+        const [oldId, old] = models.entries().next().value
+        old.targets?.forEach((target) => target.dispose())
+        old.root.traverse((obj) => {
+          if (!obj.isMesh) return
+          if (obj.geometry.attributes.color || obj.geometry.type !== 'SphereGeometry') obj.geometry.dispose()
+          if (obj.material.uniforms?.dirt || obj.material.uniforms?.amber) obj.material.dispose()
+        })
+        models.delete(oldId)
+      }
+      cat = kitten(id)
+      if (software) cacheCoat(cat, renderer)
     }
-    cat = allCats[id]
+    models.set(id, cat)
     scene.add(cat.root)
   },
   (x, y) => {
@@ -101,12 +116,11 @@ function frame(ms) {
   const t = ms * 0.001
   const { state, pointer } = tick(min(0.2, t - last))
   last = t
-  const { step, points } = state
+  const points = state.tasks[SPONGE].values
   const busy = pointer.down && pointer.visible && Math.abs(pointer.x) < 2.57 && Math.abs(pointer.y - 1) < 2.24
-  cat.animate(t, Math.tanh(pointer.x * 0.4), Math.tanh(pointer.y * 0.4), busy, step === 4)
-  cat.uniforms.left.value = points.map((f) => (step === 0 ? 1 - f : 0))
-  const avg = points.reduce((a, b) => a + b) / points.length
-  cat.uniforms.wet.value = step === 1 ? avg : step === 2 ? 1 - avg : 0
+  cat.animate(t, Math.tanh(pointer.x * 0.4), Math.tanh(pointer.y * 0.4), busy, state.done)
+  cat.uniforms.left.value = points.map((f) => 1 - f)
+  cat.uniforms.wet.value = points.reduce((sum, _, i) => sum + water(state, i), 0) / points.length
   animate(t, width, camera.top * 2, state, pointer)
   const hop = Math.max(0, 1 - (t - bounce) * 1.1)
   rubber.position.y = -0.936 + sin(t * 2) * 0.045 + hop * 0.514 * Math.abs(sin((t - bounce) * 8))

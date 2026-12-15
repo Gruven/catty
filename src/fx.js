@@ -2,6 +2,7 @@ import * as T from 'three'
 import { group, oval, mesh, line, vec, rng, paint, pi, sin, cos, min, max } from './model'
 import { star, tool } from './tools'
 import { suds } from './bath'
+import { foam, water, nextTool, SHOWER, DRYER, BRUSH } from './care'
 import { spots } from './cat'
 const film = new T.ShaderMaterial({
   transparent: true,
@@ -63,7 +64,16 @@ export function effects(scene) {
       oval(o, film, (random() - 0.5) * 0.81, random() * 0.43 - 0.083, 0.46, 0.104 + random() * 0.132)
     const d = droplet(scene, x, y + 0.961, 2.011, 1)
     droplet(d, 0.174, 0.135, -0.012, 0.56)
-    return { o, d, s: o.scale.x }
+    const sparkle = star(scene, x, y + 1.031, 2.85, 0.21)
+    const ring = mesh(
+      scene,
+      new T.TorusGeometry(0.35, 0.023, 6, 40),
+      paint('#65fff6', 0.4),
+      x,
+      y + 1.031,
+      2.95,
+    )
+    return { o, d, sparkle, ring, s: o.scale.x }
   })
   const tools = [0, 1, 2, 3].map((i) => {
     const g = group(scene, 0, 0, 6)
@@ -90,16 +100,22 @@ export function effects(scene) {
   })
   const drops = Array.from({ length: 16 }, (_, i) => droplet(scene, 0, 0, 4, 0.33))
   function update(t, width, height, state, pointer) {
-    const { step, points, tool } = state,
-      down = pointer.down && tool === step
+    const { done, tasks, tool } = state,
+      down = pointer.down && !done
     bubbles.forEach(({ x, y, r, obj }, i) => {
       obj.position.set(x + 0.127 * sin(t * 0.4 + i), y + 0.14 * cos(t * 0.81 + i), 4.3)
       if (height > 11 && i < 3) obj.position.y += (height - 10) * 0.203
       obj.visible = Math.abs(x) < width * 0.5 + 0.43
     })
-    lather.forEach(({ o, d, s }, i) => {
-      const l = step === 0 ? points[i] : step === 1 ? 1 - points[i] : 0
-      const wet = step === 1 ? points[i] : step === 2 ? 1 - points[i] : 0
+    lather.forEach(({ o, d, s, sparkle, ring }, i) => {
+      const l = foam(state, i),
+        wet = water(state, i)
+      const needed = nextTool(state, i)
+      sparkle.visible = needed === BRUSH
+      sparkle.rotation.z = 0.24 * sin(t * 3 + i)
+      sparkle.scale.setScalar((0.22 + 0.038 * sin(t * 4 + i)) * (1 - 0.5 * tasks[BRUSH].values[i]))
+      ring.visible = needed === tool && (tool !== 0 || tasks[tool].values[i] > 0)
+      ring.scale.setScalar(1.27 - 0.46 * tasks[tool].values[i] + 0.04 * sin(t * 3 + i))
       o.visible = l > 0.002
       d.visible = wet > 0.002
       o.scale.setScalar(s * Math.sqrt(l) * (1 + 0.05 * sin(5 * t + i)))
@@ -107,7 +123,7 @@ export function effects(scene) {
       d.position.y = spots[i][1] + 0.926 + sin(t * 3 + i) * 0.065
     })
     tools.forEach((g, i) => {
-      g.visible = pointer.visible && tool === i && step < 4
+      g.visible = pointer.visible && tool === i && !done
       if (!g.visible) return
       const x = pointer.x + (tool === 2 ? 0.479 : 0),
         y = pointer.y + (tool === 1 ? 0.323 : 0)
@@ -116,14 +132,13 @@ export function effects(scene) {
       g.scale.setScalar((down ? 0.644 : 0.784) * (i === 2 ? 1.13 : 1))
     })
     drops.forEach((d, i) => {
-      d.visible = down && step === 1
+      d.visible = down && tool === SHOWER
       const f = (t * 2.57 + i * 0.184) % 1
       d.position.x = pointer.x + randomOffset(i) * (0.69 + f * 0.23)
       d.position.y = pointer.y + 0.264 - f * 1.338
     })
     burst.forEach((g, i) => {
-      const done = step === 4
-      g.visible = done || (down && step >= 2 && i < 6)
+      g.visible = done || (down && (tool === BRUSH || tool === DRYER) && i < 6)
       if (!g.visible) return
       const f = (t * (done ? 0.694 : 1.75) + i * 0.284) % 1
       const angle = i * 2.44

@@ -22,7 +22,55 @@ import {
 export const cats = [
   { name: 'Персик', coat: '#ffab44', stripe: '#db621d', light: '#fff5da', eye: '#b96824' },
   { name: 'Луна', coat: '#999ab4', stripe: '#49435c', light: '#fffaf3', eye: '#3fadaa' },
-  { name: 'Плюша', coat: '#fff3df', stripe: '#744339', light: '#fff7ed', eye: '#4b95d8' },
+  { name: 'Плюша', pattern: 'calico', coat: '#fff3df', stripe: '#744339', light: '#fff7ed', eye: '#4b95d8' },
+  {
+    name: 'Феликс',
+    pattern: 'tuxedo',
+    coat: '#383644',
+    stripe: '#252231',
+    light: '#fffaf2',
+    eye: '#8fda63',
+    nose: '#ee8880',
+  },
+  {
+    name: 'Ириска',
+    pattern: 'point',
+    coat: '#ffe3bd',
+    stripe: '#694039',
+    light: '#ffefd8',
+    eye: '#55cdfc',
+    nose: '#a3424e',
+    ears: 1.07,
+  },
+  {
+    name: 'Снежок',
+    pattern: 'snow',
+    coat: '#fffaff',
+    stripe: '#d3d9ee',
+    light: '#ffffff',
+    eye: '#539ee5',
+    rightEye: '#eca223',
+    fluff: 1.45,
+    ears: 0.91,
+  },
+  {
+    name: 'Кекс',
+    pattern: 'bengal',
+    coat: '#e49651',
+    stripe: '#72351e',
+    light: '#ffe3b5',
+    eye: '#a3c548',
+    ears: 0.95,
+  },
+  {
+    name: 'Маруся',
+    pattern: 'heart',
+    coat: '#fdf1df',
+    stripe: '#726278',
+    light: '#fffaf3',
+    eye: '#52c9a5',
+    fluff: 1.21,
+  },
 ]
 export const spots = [
   [-1.28, 0.86, 0.37],
@@ -87,6 +135,8 @@ const dirtShader = `
  vec4 m=texture2D(dirt,point/6.+.5);
  float amount=left[int(m.g*6.375+.5)];
  float mask=1.-smoothstep(.82,1.04,m.r*1.16+.61*(1.-amount));
+ float edge = 4.*mask*(1.-mask)*m.a*amount;
+ col=mix(col, vec3(1.,.79,.52), .42*edge);
  col=mix(col,vec3(.503,.303,.179)+(m.b-.5)*.13,mask*m.a*sqrt(amount));
  col*=1.-.14*wet;
 `
@@ -97,6 +147,7 @@ function smooth(a, b, t) {
 function coatColor(id, part, x, y, base, stripe, white) {
   const a = abs(x),
     c = base.clone()
+  const { pattern } = cats[id]
   if (part === 'head') {
     let stripes = 0
     for (let i = 0; i < 3; i++) {
@@ -113,12 +164,31 @@ function coatColor(id, part, x, y, base, stripe, white) {
       const d = y - (0.229 - 0.46 * j) + u * (0.24 - 0.51 * j)
       stripes = max(stripes, smooth(0, 0.15, u) * (1 - smooth(0.118, 0.22, abs(d) / sqrt(max(0.001, u * 2)))))
     }
-    if (id === 2) {
+    if (pattern === 'calico') {
       const patch = (x < 0 ? 1 : 0) * smooth(0.43, 0.58, a + y * 0.47) + smooth(1.54, 1.68, x + y * 0.37)
       c.lerp(x < 0 ? rgb('#523641') : rgb('#ee9642'), min(patch, 1))
-    } else c.lerp(stripe, stripes)
+    } else if (pattern === 'point') {
+      const mask = ((a - 0.38) / 1.44) ** 2 + ((y + 0.2) / 1.15) ** 2
+      c.lerp(stripe, 1 - smooth(0.39, 1.35, mask))
+    } else if (pattern === 'tuxedo') {
+      c.lerp(white, 1 - smooth(0.06, 0.14, a - 0.32 + 0.35 * y))
+    } else if (pattern === 'bengal') {
+      // Broken rings around the temples and cheeks.
+      const u = (a - 0.28 * y) * 2.45
+      const v = (y + 0.18 * a) * 2.32
+      const dx = u + 0.5 * Math.floor(v) + 0.08 * sin(5 * y)
+      const r = Math.hypot(dx - Math.floor(dx) - 0.5, v - Math.floor(v) - 0.5)
+      const rings = (1 - smooth(0.24, 0.38, r)) * (0.36 + 0.64 * smooth(0.06, 0.18, r))
+      c.lerp(stripe, max(stripes * 0.92, rings * smooth(0.77, 1.05, a * 0.59 + y * 0.31)))
+    } else if (pattern === 'heart') {
+      const heart = (x / 0.48) ** 2 + ((y - 0.96) / 0.46 - 0.55 * Math.sqrt(a / 0.48)) ** 2
+      const cap = smooth(1.45, 1.61, a + 0.61 * y + 0.29 * x)
+      c.lerp(stripe, max(cap, 1 - smooth(0.74, 0.97, heart)))
+    } else if (pattern !== 'snow') c.lerp(stripe, stripes)
     const bib = -0.47 + 0.151 * cos(a * 3.1) + 0.72 * Math.exp(-a * a * 3.34)
-    c.lerp(white, 1 - smooth(-0.04, 0.084, y - bib))
+    if (pattern === 'point')
+      c.lerp(white, 0.84 * (1 - smooth(0.25, 1.05, (x / 0.99) ** 2 + ((y + 0.66) / 0.54) ** 2)))
+    else c.lerp(white, 1 - smooth(-0.04, 0.084, y - bib))
     c.lerp(rgb('#ff837d'), 0.78 * Math.exp(-(((a - 1.42) / 0.343) ** 2 + ((y + 0.468) / 0.194) ** 2)))
     c.multiplyScalar(1.007 + 0.005 * y)
   } else if (part === 'body') {
@@ -126,9 +196,9 @@ function coatColor(id, part, x, y, base, stripe, white) {
     c.lerp(white, 1 - smooth(0.77, 0.94, a + 0.24 * y))
     c.multiplyScalar(0.99 - 0.29 * smooth(0.0, 0.56, y))
   } else if (part === 'ear') {
-    if (id === 2) c.copy(stripe)
+    if (['calico', 'point', 'heart'].includes(pattern)) c.copy(stripe)
     c.lerp(white, 0.16 * (1 - y))
-  } else c.copy(white)
+  } else c.copy(pattern === 'point' ? stripe : white)
   return c
 }
 function geometry(pos, normals, colors, index) {
@@ -142,7 +212,7 @@ function furPart(parent, material, id, part, center, radii, hairs, seed) {
   const random = rng(seed),
     [cx, cy, cz] = center,
     [rx, ry, rz] = radii
-  const { coat, stripe, light } = cats[id],
+  const { coat, stripe, light, fluff = 1 } = cats[id],
     cols = [coat, stripe, light].map(rgb)
   const sign = Math.sign(cx),
     ear = part === 'ear',
@@ -175,7 +245,7 @@ function furPart(parent, material, id, part, center, radii, hairs, seed) {
       y = random() * 2 - 1,
       q = sqrt(1 - y * y)
     const [p, n, c] = sample(sin(angle) * q, y, cos(angle) * q)
-    const len = (0.43 + random() * 0.72) * (head ? 0.119 : ear ? 0.063 : 0.086)
+    const len = fluff * (0.43 + random() * 0.72) * (head ? 0.119 : ear ? 0.063 : 0.086)
     const dir = vec(
       n.x * 0.69 + (random() - 0.5) * 0.64,
       n.y * 0.48 - 0.32 + (random() - 0.5) * 0.64,
@@ -232,6 +302,7 @@ export function kitten(id) {
     paws = [],
     ears = [],
     lids = []
+  const cat = cats[id]
   const iris = paint('#251623', 0, {
     header: 'uniform vec3 amber;',
     uniforms: { amber: { value: rgb(cats[id].eye) } },
@@ -246,6 +317,7 @@ export function kitten(id) {
   for (const i of [-1, 1]) {
     const ear = group(head, 0, 0, -0.17)
     ears.push(ear)
+    ear.scale.y = cat.ears ?? 1
     furPart(ear, face, id, 'ear', [1.488 * i, 1.199, 0], [0.716, 1.079, 0.477], 6800, 44 + i)
     const inside = paint('#ff9ca0', 0.045, {
       fragment: `col*=.91+.24*P.y;col+=vec3(.16,.18,.11)*pow(abs(P.x),3.);`,
@@ -289,7 +361,9 @@ export function kitten(id) {
     )
     const w = id === 1 ? 0.506 : 0.479
     oval(eye, '#592f24', 0, 0.015, -0.019, w + 0.017, 0.528, 0.208)
-    oval(eye, iris, 0, 0, 0, w, 0.512, 0.226)
+    const eyePaint = i === 1 && cat.rightEye ? iris.clone() : iris
+    if (eyePaint !== iris) eyePaint.uniforms.amber.value.copy(rgb(cat.rightEye))
+    oval(eye, eyePaint, 0, 0, 0, w, 0.512, 0.226)
     const glint = paint('#ffffff', 0, { fragment: 'col=vec3(1.);', end: 'diffuse=vec3(1.);' })
     oval(eye, glint, -0.14, 0.18, 0.196, 0.112, 0.12, 0.037)
     oval(eye, glint, 0.137, 0.058, 0.222, 0.047, 0.05, 0.021)
@@ -326,10 +400,19 @@ export function kitten(id) {
     paw.rotation.z = i * 0.117
     furPart(paw, foot, id, 'paw', [0, 0, 0], [0.534, 0.461, 0.46], 4100, 66 + i)
     for (let j = -1; j <= 1; j++) {
-      oval(paw, '#fff4dd', j * 0.246, -0.127 + 0.047 * abs(j), 0.197 - abs(j) * 0.047, 0.221, 0.305, 0.278)
+      oval(
+        paw,
+        cat.pattern === 'point' ? cat.stripe : cat.light,
+        j * 0.246,
+        -0.127 + 0.047 * abs(j),
+        0.197 - abs(j) * 0.047,
+        0.221,
+        0.305,
+        0.278,
+      )
     }
   }
-  const nose = paint('#fb8182', 0.29, { fragment: 'col*=.91+.11*P.y;' })
+  const nose = paint(cat.nose ?? '#fb8182', 0.29, { fragment: 'col*=.91+.11*P.y;' })
   const snout = oval(head, nose, 0, -0.313, 1.476, 0.176, 0.119, 0.099)
   snout.geometry = snout.geometry.clone()
   const v = snout.geometry.attributes.position
@@ -396,6 +479,10 @@ export function cacheCoat(cat, renderer) {
     renderer.render(move, camera)
     renderer.setRenderTarget(null)
     targets.push(rt)
+    // The full-resolution geometry is no longer needed by this cached view.
+    move.traverse((obj) => {
+      if (obj.geometry?.attributes.color) obj.geometry.dispose()
+    })
     move.clear()
     const mat = new T.ShaderMaterial({
       uniforms: { ...uniforms, skin: { value: rt.texture }, depth: { value: rt.depthTexture } },

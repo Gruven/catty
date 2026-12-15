@@ -1,12 +1,20 @@
 import { spots, cats } from './cat'
 import { tone, chime, enabled, toggle } from './audio'
-import { min, max } from './model'
+import { startRound, applyTool, onCat, nextTool, nearestSpot } from './care'
 
 const $ = (s) => document.querySelector(s)
 const buttons = [...document.querySelectorAll('.tools button')]
-const prompts = ['Намыль пятнышки губкой', 'Смой пену душем', 'Высуши капли феном', 'Расчеши шёрстку']
+const prompts = ['Намыль пятнышки', 'Смой пену', 'Высуши капли', 'Расчеши там, где звёздочки']
+const tips = [
+  'Сначала намыль это пятнышко',
+  'Здесь пора смыть пену',
+  'Здесь пора высушить шёрстку',
+  'Здесь пора взять щётку',
+]
+const meters = buttons.map((button) => button.appendChild(document.createElement('span')))
+const names = buttons.map((button) => button.textContent.trim())
 const dialog = $('dialog')
-const fresh = () => ({ step: 0, points: spots.map(() => 0), tool: 0 })
+const fresh = () => startRound(spots)
 const rounds = cats.map(fresh)
 export function game(canvas, camera, change, playDuck) {
   let id = 0,
@@ -23,14 +31,22 @@ export function game(canvas, camera, change, playDuck) {
     if (text) hintTimeout = setTimeout(() => hint(), duration)
   }
   function update() {
-    const { step, points, tool } = state
-    const p = step === 4 ? 100 : Math.floor(25 * (step + points.reduce((s, x) => s + x, 0) / points.length))
+    const { tasks, tool } = state
+    const p = Math.floor(25 * tasks.reduce((sum, task) => sum + task.fraction, 0))
     $('output').textContent = p + '%'
     $('.track div').style.width = p + '%'
-    $('#name').textContent = cats[id].name
+    if ($('#name').textContent !== cats[id].name || !$('#number').textContent) {
+      $('#name').textContent = cats[id].name
+      $('#number').textContent = id + 1 + ' / ' + cats.length
+    }
     buttons.forEach((b, i) => {
-      b.setAttribute('aria-pressed', String(tool === i && step < 4))
-      b.classList.toggle('checked', i < step)
+      const percent = Math.floor(tasks[i].fraction * 100)
+      const active = String(tool === i)
+      if (b.getAttribute('aria-pressed') !== active) b.setAttribute('aria-pressed', active)
+      if (meters[i].style.getPropertyValue('--filled') === percent + '%') return
+      b.classList.toggle('checked', percent === 100)
+      b.setAttribute('aria-label', names[i] + ', ' + percent + '%')
+      meters[i].style.setProperty('--filled', percent + '%')
     })
   }
   function switchCat(dir, restart = false) {
@@ -38,7 +54,7 @@ export function game(canvas, camera, change, playDuck) {
     if (dialog.open) dialog.close()
     stop()
     id = (id + dir + cats.length) % cats.length
-    if (restart) rounds[id] = fresh()
+    if (restart && rounds[id].done) rounds[id] = fresh()
     state = rounds[id]
     if (dir) change(id)
     hint()
@@ -52,7 +68,7 @@ export function game(canvas, camera, change, playDuck) {
     $('dialog h2').textContent = win ? cats[id].name + ' сияет!' : 'Как играть'
     $('#description').textContent = win
       ? 'Шёрстка чистая и пушистая. Искупаем ещё одного котика?'
-      : 'Проведи губкой по пятнышкам. Затем смой пену душем, высуши капли феном и расчеши шёрстку. Инструменты меняются сами.'
+      : 'Выбери любое пятнышко. Намыль его губкой, смой пену душем, высуши капли феном и проведи щёткой по звёздочке. Можешь менять инструменты и переходить к другим пятнышкам в любой момент.'
     $('#ok').textContent = win ? 'Следующий котик' : 'Играть'
     $('#again').hidden = !win
     $('#ok').onclick = () => (win ? switchCat(1, true) : dialog.close())
@@ -76,65 +92,58 @@ export function game(canvas, camera, change, playDuck) {
     $('#sound').setAttribute('aria-label', enabled ? 'Выключить звук' : 'Включить звук')
     $('#waves').setAttribute('d', enabled ? 'M16 9q2 3 0 6M19 6q5 6 0 12' : 'M16 10l5 5M21 10l-5 5')
   }
-  buttons.forEach((b, i) => {
-    b.addEventListener('pointerdown', (e) => {
-      if (state.step !== i || dragId != null || e.button !== 0) return
-      canvas.setPointerCapture(e.pointerId)
-      dragId = e.pointerId
-      state.tool = i
-      hint(prompts[i])
-      move(e)
-      pointer.down = true
-      update()
-    })
-    b.onclick = () => {
-      if (state.step === 4) return pop(true)
-      tone(461 + i * 52, 0.12)
-      state.tool = state.step
-      hint(prompts[state.step])
-      update()
-    }
-  })
-  function advance() {
-    state.step++
-    state.tool = state.step
-    state.points.fill(0)
-    chime(state.step === 4)
-    if (state.step === 4) {
-      stop()
-      hint()
-      winTimeout = setTimeout(() => pop(true), 1150)
-    } else hint(prompts[state.step], 1610)
-  }
-  function wash(x, y, effort) {
-    const { points, step, tool } = state
-    if (tool !== step || step === 4) return
-    let touched = false
-    if (step === 3) {
-      if (onCat(x, y)) {
-        points.fill(min(1, points[0] + effort * 0.146))
-        touched = true
-      }
-    } else {
-      spots.forEach(([a, b, r], i) => {
-        const dist = Math.hypot(x - a, y - b - 1.031)
-        if (dist > r + 0.583 || points[i] >= 1) return
-        const weight = min(1, (r + 0.723 - dist) * 2)
-        points[i] = min(1, points[i] + effort * weight)
-        touched = true
-      })
-    }
-    if (!touched) return
-    if ($('#hint').textContent) hint()
-    if (points.every((x) => x >= 1)) advance()
-    else if (performance.now() - lastAudio > 142) {
-      lastAudio = performance.now()
-      tone([401, 538, 279, 731][step] + Math.random() * 180, 0.104, 0, step === 1 ? 391 : 864)
-    }
+  function selectTool(i) {
+    if (state.done) return pop(true)
+    state.tool = i
+    tone(461 + i * 52, 0.12)
+    const ready = spots.map((_, spot) => nextTool(state, spot))
+    if (ready.includes(i)) hint(prompts[i], 1200)
+    else hint('Сейчас подойдёт «' + names[Math.max(...ready)] + '»', 1400)
     update()
   }
-  function onCat(x, y) {
-    return (x / 2.63) ** 2 + ((y - 1.027) / 2.07) ** 2 < 1 || (Math.abs(x) < 1.86 && y < 0.24 && y > -1.987)
+  buttons.forEach((button, i) => {
+    button.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return
+      selectTool(i)
+      // A second finger can switch the tool without interrupting an active stroke.
+      if (dragId != null || state.done) return
+      canvas.setPointerCapture(e.pointerId)
+      dragId = e.pointerId
+      move(e)
+      pointer.down = true
+    })
+    button.addEventListener('click', (e) => {
+      if (e.detail === 0) selectTool(i)
+    })
+  })
+
+  function wash(x, y, effort, press = false) {
+    const { tool, tasks } = state
+    const changed = applyTool(state, spots, x, y, effort)
+    if (!changed) {
+      if (press) {
+        const index = nearestSpot(spots, x, y)
+        if (index !== -1) {
+          const needed = nextTool(state, index)
+          hint(needed < 0 ? 'Тут уже чисто!' : tips[needed])
+        }
+      }
+      return
+    }
+    if ($('#hint').textContent) hint()
+    if (tasks[tool].fraction === 1) {
+      chime(state.done)
+      if (state.done) {
+        stop()
+        winTimeout = setTimeout(() => pop(true), 1150)
+      } else {
+        hint(names[tool] + ' ✓  Выбери другой инструмент', 1700)
+      }
+    } else if (performance.now() - lastAudio > 142) {
+      lastAudio = performance.now()
+      tone([401, 538, 279, 731][tool] + Math.random() * 180, 0.104, 0, tool === 1 ? 391 : 864)
+    }
+    update()
   }
   function move(e) {
     if (dragId != null && dragId !== e.pointerId) return
@@ -144,15 +153,14 @@ export function game(canvas, camera, change, playDuck) {
       dy = y - pointer.y
     if (pointer.down) {
       const dist = Math.hypot(dx, dy),
-        n = Math.ceil(dist / 0.089),
-        oldStep = state.step
-      for (let i = 1; i <= n && state.step === oldStep; i++) {
+        n = Math.ceil(dist / 0.089)
+      for (let i = 1; i <= n && pointer.down; i++) {
         wash(pointer.x + (dx * i) / n, pointer.y + (dy * i) / n, (dist / n) * 0.635)
       }
     }
     pointer.x = x
     pointer.y = y
-    pointer.visible = state.step !== 4 && (pointer.down || (onCat(x, y) && e.pointerType !== 'touch'))
+    pointer.visible = pointer.down || (onCat(x, y) && e.pointerType !== 'touch')
     canvas.style.cursor = pointer.visible ? 'none' : 'default'
   }
   function stop() {
@@ -162,10 +170,6 @@ export function game(canvas, camera, change, playDuck) {
   }
   canvas.addEventListener('pointerdown', (e) => {
     if (dragId != null || e.button !== 0) return
-    if (state.step === 4) {
-      pop(true)
-      return
-    }
     canvas.setPointerCapture(e.pointerId)
     dragId = e.pointerId
     move(e)
@@ -176,9 +180,9 @@ export function game(canvas, camera, change, playDuck) {
       return
     }
     pointer.down = pointer.visible = true
-    if (!onCat(pointer.x, pointer.y)) hint(prompts[state.step])
-    else hint()
-    wash(pointer.x, pointer.y, 0.51)
+    hint()
+    if (state.done) return pop(true)
+    wash(pointer.x, pointer.y, 0.51, true)
   })
   canvas.addEventListener('pointermove', move)
   canvas.addEventListener('pointerup', (e) => {
@@ -188,13 +192,15 @@ export function game(canvas, camera, change, playDuck) {
       if (e.pointerType === 'mouse') move(e)
     }
   })
-  canvas.addEventListener('pointercancel', stop)
+  canvas.addEventListener('pointercancel', (e) => {
+    if (dragId === e.pointerId) stop()
+  })
   canvas.addEventListener('pointerleave', () => {
     if (!pointer.down) stop()
   })
   window.addEventListener('blur', stop)
   window.addEventListener('keydown', (e) => {
-    if (dialog.open) return
+    if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return
     if (e.key === 'ArrowRight') switchCat(1)
     if (e.key === 'ArrowLeft') switchCat(-1)
     if (/^[1-4]$/.test(e.key)) buttons[+e.key - 1].click()
