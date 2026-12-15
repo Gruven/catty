@@ -14,12 +14,16 @@
         ><svg viewBox="0 0 24 24"><path d="M3 11 12 3 21 11V21H15V14H9V21H3Z" /></svg
       ></a>
       <div class="progress">
-        <svg viewBox="0 0 24 24">
-          <path fill="#48cafa" stroke="#1bacec" d="M12 2C10 6 4 11 4 15a8 8 0 0 0 16 0c0-4-6-9-8-13Z" />
-          <path stroke="white" d="M8 15q0 3 3 4" />
-        </svg>
-        <div>
+        <div class="stat" id="foam">
+          Пена <output>0%</output>
+          <div class="meter"><div></div></div>
+        </div>
+        <div class="stat" id="clean">
           Чистота <output>0%</output>
+          <div class="meter"><div></div></div>
+        </div>
+        <div class="stat" id="wet">
+          Влага <output>0%</output>
           <div class="meter"><div></div></div>
         </div>
       </div>
@@ -35,7 +39,7 @@
       <button id="prev" aria-label="Предыдущий котик">
         <svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6" /></svg>
       </button>
-      <strong></strong>
+      <div class="identity"><strong></strong><small></small></div>
       <button id="next" aria-label="Следующий котик">
         <svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6" /></svg>
       </button>
@@ -49,9 +53,17 @@
       </button>
     </div>
     <footer>
-      <p id="hint" role="status">Удерживай, чтобы поливать котика</p>
+      <p id="hint" role="status">Покрой котика пеной</p>
       <nav aria-label="Управление">
         <button aria-pressed="true">
+          <svg viewBox="0 0 36 32" class="soap">
+            <circle cx="23" cy="12" r="9" fill="#ede4ff" />
+            <circle cx="11" cy="20" r="8" fill="#e1faff" />
+            <circle cx="25" cy="23" r="6" fill="#ffeeff" />
+            <path stroke="white" d="M19 11q0-3 3-4M7 20q0-2 2-3" /></svg
+          >Пена
+        </button>
+        <button aria-pressed="false">
           <svg viewBox="0 0 36 32">
             <path stroke="#e09333" stroke-width="7" d="m6 26 6-6" />
             <path d="M15 17 29 3M18 20 32 6M12 14 23 3" /></svg
@@ -64,6 +76,14 @@
           >Душ
         </button>
         <button aria-pressed="false">
+          <svg viewBox="0 0 36 32" class="blow">
+            <path fill="#fcb398" d="M9 16h6l2 13h-6Z" />
+            <path fill="#ffb193" d="M24 7 11 4a8 8 0 1 0 0 16l13-3Z" />
+            <circle cx="11" cy="12" r="3" fill="white" />
+            <path d="M29 9h3m-3 6h4" /></svg
+          >Фен
+        </button>
+        <button aria-pressed="false" class="turn">
           <svg viewBox="0 0 36 32"><path d="M6 17c0-15 24-15 24 0S7 32 6 17m-4 5 4-6 7 3" /></svg>Поворот
         </button>
       </nav>
@@ -72,7 +92,8 @@
       <button id="close" aria-label="Закрыть">×</button>
       <h2>Как играть</h2>
       <p>
-        Проводи струёй по грязи. «Душ» смывает её широкой полосой, а «Струя» быстрее очищает небольшие пятна.
+        Нанеси пену на шерсть. С пеной грязь смывается в 10 раз быстрее! Выбери «Струю» для пятен или «Душ»
+        для целого бока. Смой всю пену и высуши мокрую шерсть феном.
       </p>
       <p>
         Чтобы заглянуть за спину, выбери «Поворот» и веди пальцем по экрану. Можно также вращать двумя
@@ -81,7 +102,7 @@
       <button id="ok">Понятно</button>
     </dialog>
     <dialog id="victory">
-      <h2>Все котики чистые!</h2>
+      <h2>Все котики чистые и сухие!</h2>
       <p>Теперь можно греться на солнышке.</p>
       <button id="again">Играть снова</button>
     </dialog>

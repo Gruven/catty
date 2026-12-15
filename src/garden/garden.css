@@ -98,20 +98,28 @@ footer {
   display: flex;
   gap: 0.55em;
   padding: 0.57em 1.15em 0.64em 0.68em;
-  width: 16em;
+  width: min(29em, 61vw);
 }
-.progress svg {
-  width: 2.23em;
-}
-.progress > div {
+.stat {
   flex: 1;
+  white-space: nowrap;
+  color: #58434d;
+  font-size: 0.88em;
+  --bar: #10bcad;
+}
+#foam {
+  --bar: #a46bdf;
+}
+#wet {
+  --bar: #189fdf;
 }
 output {
   float: right;
-  color: #05b8ac;
+  color: var(--bar);
+  margin-left: 0.32em;
 }
 .meter {
-  height: 0.76em;
+  height: 0.64em;
   background: #d9eef2;
   border-radius: 2em;
   margin-top: 0.25em;
@@ -122,11 +130,22 @@ output {
   width: 0;
   height: 100%;
   border-radius: 2em;
-  background: linear-gradient(#65e9ca, #15b9b1);
+  background: linear-gradient(#fff6, transparent), var(--bar);
   transition: width 0.14s;
 }
+.identity {
+  display: grid;
+  text-align: center;
+  min-width: 9em;
+  padding: 0.35em 0;
+  gap: 0.03em;
+}
+.identity small {
+  font-size: 0.77em;
+  color: #846372;
+}
 .cats {
-  top: calc(3.3vh + 4.3em);
+  top: calc(3.3vh + 3.64em);
   gap: 0.12em;
 }
 .cats button {
@@ -248,106 +267,137 @@ dialog::backdrop {
   place-items: center;
   background: #b1eef3;
 }
-@media (max-width: 600px) {
+.soap {
+  color: #b486ea;
+}
+.blow {
+  color: #e76a4d;
+}
+nav .turn svg {
+  color: #088f93;
+}
+nav .turn {
+  margin-left: 0.45em;
+}
+#hint {
+  max-width: 94vw;
+  white-space: normal;
+  text-align: center;
+}
+@media (max-width: 700px) {
   header {
-    gap: 0.5em;
-    top: 2.1vh;
+    gap: 0.45em;
+    top: 2vh;
   }
   .progress {
-    width: clamp(11em, 49vw, 15em);
-    left: 44%;
-    font-size: 0.95em;
+    left: calc(50% - 1.6em);
+    width: min(27em, calc(94vw - 10.3em));
+    gap: 0.5em;
+    padding: 0.68em 0.81em;
+  }
+  .stat {
+    font-size: 0.8em;
   }
   .cats {
-    top: calc(2.1vh + 4.1em);
-  }
-  .rotate {
-    top: 70%;
-    left: 5vw;
-    right: 5vw;
+    top: calc(2vh + 3.8em);
   }
   footer {
     bottom: max(4vh, env(safe-area-inset-bottom));
   }
-}
-@media (max-height: 550px) and (min-width: 660px) {
-  header {
-    top: 2vh;
+  nav {
+    gap: 1.55vw;
   }
+  nav button {
+    width: 17vw;
+    max-width: 6.25em;
+    font-size: clamp(11px, 3.2vw, 14px);
+    border-radius: 1.18em;
+    border-width: 2px;
+  }
+  nav .turn {
+    margin-left: 1vw;
+    width: 18vw;
+  }
+}
+@media (max-width: 510px) {
+  .stat {
+    font-size: clamp(10px, 2.7vw, 12px);
+    text-align: center;
+    min-width: 0;
+  }
+  .progress {
+    width: calc(94vw - 10.2em);
+    gap: 0.65em;
+    border-radius: 1.5em;
+  }
+  output {
+    float: none;
+    display: block;
+    margin: 0;
+    font-size: 1.12em;
+  }
+  .cats {
+    top: calc(2vh + 5.32em);
+  }
+  .rotate {
+    top: 70%;
+    left: 4vw;
+    right: 4vw;
+  }
+}
+@media (max-width: 366px) {
+  .progress {
+    width: calc(94vw - 9.5em);
+    gap: 0.39em;
+    padding: 0.65em 0.5em;
+  }
+  .rotate button {
+    width: 2.65em;
+    height: 2.65em;
+  }
+}
+@media (max-height: 570px) and (min-width: 701px) {
   .cats {
     top: 2vh;
     left: calc(3vw + 3.78em);
     transform: none;
+    font-size: 0.81em;
   }
   .progress {
-    font-size: 0.86em;
-    left: 55%;
+    font-size: 0.8em;
+    left: 56%;
+    width: min(28em, 41vw);
   }
+  header {
+    top: 2vh;
+  }
+}
+@media (max-height: 570px) {
   footer {
     bottom: 3vh;
+    gap: 0.4em;
   }
   nav button {
-    height: 3.15em;
-    width: 5.65em;
-    font-size: 0.85em;
+    height: 3.26em;
+    font-size: 0.87em;
+    width: min(6em, 17vw);
   }
   nav svg {
-    width: 1.2em;
+    width: 1.25em;
   }
   #hint {
     font-size: 0.8em;
   }
-}
-
-@media (max-width: 365px) {
-  header {
-    gap: 0.34em;
-  }
-  .progress {
-    font-size: 0.84em;
-    left: 43.2%;
-    width: 13em;
-  }
-}
-@media (min-width: 366px) and (max-width: 420px) {
-  .progress {
-    left: 44%;
-    width: 47vw;
-  }
-}
-@media (max-width: 659px) and (max-height: 550px) {
-  header {
-    top: 2vh;
-  }
-  .progress {
-    font-size: 0.84em;
-    width: 13.6em;
-  }
-  .cats {
-    top: calc(2vh + 3.63em);
-    font-size: 0.84em;
-  }
   .rotate {
     top: 47%;
   }
-  footer {
-    bottom: 3.3vh;
-    gap: 0.45em;
-  }
-  nav button {
-    height: 3em;
-    width: 6em;
-    font-size: 0.86em;
-  }
-  nav svg {
-    width: 1.2em;
-  }
-  #hint {
-    font-size: 0.76em;
-  }
 }
-@media (max-width: 450px) and (max-height: 550px) {
-  .progress {
-    width: 12em;
+@media (max-height: 570px) and (max-width: 700px) and (min-width: 511px) {
+  .cats {
+    font-size: 0.82em;
+    top: calc(2vh + 4.2em);
+  }
+  .identity {
+    padding: 0.12em 0;
   }
 }

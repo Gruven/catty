@@ -1,56 +1,79 @@
 import * as T from 'three'
+import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { vec, rng, mesh, group, rgb, oval, paint, shade, line } from '../model.js'
-import { mudField, origin, scale, size } from './mud.js'
+import { mudField } from './mud.js'
+import { beads, coatMaterial } from './coat.js'
+import { reactions } from './reactions.js'
 
 export const cats = [
-  { name: 'Дымка', seed: 3, coat: '#9ba4b2', dark: '#343341', light: '#fffafa', eye: '#8ad7ed' },
-  { name: 'Честер', seed: 2, coat: '#db8645', dark: '#8c4226', light: '#fff1d9', eye: '#8ac255' },
-  { name: 'Симба', seed: 4, coat: '#ad825f', dark: '#39302a', light: '#fff3df', eye: '#e2a138' },
+  {
+    name: 'Дымка',
+    breed: 'Британская',
+    build: 'british',
+    likes: false,
+    voice: 'meow',
+    width: 1.16,
+    face: [1.14, 1.08, 0.94],
+    ears: 0.73,
+    fluff: 1.16,
+    seed: 3,
+    coat: '#9ba4b2',
+    dark: '#343341',
+    light: '#fffafa',
+    eye: '#8ad7ed',
+  },
+  {
+    name: 'Честер',
+    breed: 'Мейн-кун',
+    build: 'coon',
+    likes: true,
+    voice: 'mew',
+    width: 1.08,
+    face: [1.04, 1.02, 1.08],
+    ears: 1.18,
+    fluff: 1.84,
+    seed: 2,
+    coat: '#db8645',
+    dark: '#8c4226',
+    light: '#fff1d9',
+    eye: '#8ac255',
+  },
+  {
+    name: 'Симба',
+    breed: 'Сиамская',
+    build: 'siamese',
+    likes: false,
+    voice: 'protest',
+    width: 0.79,
+    face: [0.91, 1, 1.11],
+    ears: 1.28,
+    fluff: 0.67,
+    seed: 4,
+    coat: '#f6dfbd',
+    dark: '#482f2e',
+    light: '#fff3df',
+    eye: '#4eaffe',
+  },
+  {
+    name: 'Тося',
+    breed: 'Курильский бобтейл',
+    build: 'bobtail',
+    likes: true,
+    voice: 'meow',
+    seed: 7,
+    width: 1.04,
+    face: [1.06, 1.02, 1],
+    ears: 0.96,
+    fluff: 1.37,
+    coat: '#fff4e5',
+    dark: '#392d36',
+    light: '#fffaf3',
+    eye: '#f1ab35',
+  },
 ]
 const { sin, cos, abs, min, max, PI } = Math
 const smooth = (a, b, x) => T.MathUtils.smoothstep(x, a, b)
-const vertexShader = `
- varying vec3 vColor,local,n;
- uniform float time;
- void main(){
-   n=normalMatrix*normal;
-   local=position;
-   vColor=color;
-   vec3 p=position;
-   float tip=smoothstep(1.48,2.13,-p.z)*smoothstep(1.68,3.,p.y);
-   p.x+=.107*tip*sin(time*1.67);
-   p.y+=.045*tip*cos(time*1.67);
-   p.y+=.013*sin(time*2.7)*smoothstep(1.,1.83,p.y)*(1.-smoothstep(.42,1.2,p.z));
-   gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
- }`
-const fragmentShader = `
- precision highp sampler3D;
- uniform sampler3D dirt;
- uniform vec3 offset,ratio;
- varying vec3 vColor,local,n;
- float hash(vec3 p){
-   p=fract(p*vec3(.1031,.103,.0973));
-   p+=dot(p,p.yzx+33.33);
-   return fract((p.x+p.y)*p.z);
- }
- void main(){
-   vec3 N=normalize(n);
-   float f=texture(dirt,(local+offset)*ratio).r;
-   float grain=hash(floor(local*195.));
-   float grit=hash(floor(local*62.));
-   float mud=smoothstep(.18,.48,f+.25*(grain-.5)+.13*(grit-.5));
-   vec3 brown=mix(vec3(.48,.295,.168),vec3(.244,.13,.072),f)+.065*(grit-.5);
-   vec3 C=mix(vColor,brown,mud);
-   float light=dot(N,normalize(vec3(-.52,.8,.42)));
-   float rim=pow(1.-abs(N.z),3.);
-   float occlusion=.68+.32*smoothstep(.0,.32,local.y);
-   vec3 result=C*mix(vec3(.62,.60,.66),vec3(1.13,1.08,1.0),smoothstep(-.8,1.,light));
-   result+=vec3(.32,.265,.19)*rim*(.7+N.y*.36);
-   result+=vec3(1.,.93,.77)*pow(max(0.,dot(N,normalize(vec3(-.37,.64,.65)))),18.)*(.055+.16*mud*grain);
-   gl_FragColor=vec4((result+.045*(grain-.5))*occlusion,1.);
- }`
-
 // Build a softly tapered limb or torso from elliptical cross-sections.
 function loft(sections, alongZ = false) {
   const rings = sections.length * 4,
@@ -74,7 +97,7 @@ function loft(sections, alongZ = false) {
   return g
 }
 
-export function makeCat(id) {
+export function makeCat(id, roll = Math.random) {
   const desc = cats[id],
     random = rng(843)
   const base = rgb(desc.coat),
@@ -83,8 +106,11 @@ export function makeCat(id) {
   const root = new T.Group(),
     parts = []
   const head = group(root, 0, 2.13, 1.26)
+  head.scale.set(...desc.face)
+  const { build } = desc
   head.rotation.y = 0.73
   head.updateMatrix()
+  const ginger = rgb('#ef8a36')
   function coat(part, x, y, z) {
     const a = abs(x),
       col = base.clone()
@@ -115,8 +141,22 @@ export function makeCat(id) {
         smooth(1, 1.68, y)
       bib = max(1 - smooth(0.86, 1.16, y + 0.14 * a), smooth(1.23, 1.46, z - 0.59 * a))
     }
-    col.lerp(dark, 0.86 * band)
-    col.lerp(white, bib)
+    if (build === 'siamese') {
+      if (part === 'face') band = 1 - smooth(0.2, 1.26, (a / 0.57) ** 2 + ((y + 0.14) / 0.58) ** 2)
+      else if (part === 'leg') band = 1 - smooth(0.25, 0.95, y)
+      else band = part === 'body' ? 0 : 1
+      col.lerp(dark, band)
+    } else if (build === 'bobtail') {
+      const patch = sin(4.5 * x + 3 * y) + cos(4 * z + 2.5 * y) + 0.35 * sin(y * 8 - 3 * x)
+      col.lerp(
+        x + sin(z * 4) * 0.3 > 0 ? ginger : dark,
+        part === 'ear' || part === 'tail' ? 1 : smooth(-0.2, 0.12, patch),
+      )
+      col.lerp(white, bib)
+    } else {
+      col.lerp(dark, 0.86 * band)
+      col.lerp(white, bib)
+    }
     if (part === 'face' && z > 0.25) {
       const sockets = ((a - 0.26) / 0.204) ** 2 + ((y - 0.042) / 0.176) ** 2
       col.multiplyScalar(0.62 + 0.38 * smooth(0.71, 1.67, sockets))
@@ -133,7 +173,10 @@ export function makeCat(id) {
       colors.push(c.r, c.g, c.b)
     }
     geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    geo.setAttribute('headPart', new T.BufferAttribute(new Float32Array(pos.count).fill(isHead ? 1 : 0), 1))
     if (isHead) geo.applyMatrix4(head.matrix)
+    else if (part === 'body') geo.scale(desc.width, 1, 1)
+    else if (part === 'leg' && build === 'siamese') geo.scale(0.91, 1, 1)
     geo.deleteAttribute('uv')
     parts.push(geo)
   }
@@ -203,19 +246,25 @@ export function makeCat(id) {
     }
   }
   shade(root, 0, 0.005, 0, 1.13, 2.07, 0.42, '#4b2217').rotation.x = -PI / 2
-  const tail = new T.CatmullRomCurve3(
-    [
-      [0, 1.58, -1.23],
-      [-0.13, 1.67, -1.63],
-      [-0.18, 2.02, -1.9],
-      [-0.14, 2.55, -1.99],
-      [0.05, 2.92, -2.05],
-      [0.36, 3.04, -2.08],
-      [0.57, 2.89, -2.07],
-    ].map((p) => vec(...p)),
-  )
-  add(new T.TubeGeometry(tail, 88, 0.129, 24, false), 'tail')
-  ball('tail', 0.57, 2.89, -2.07, 0.129, 0.129, 0.129)
+  if (build === 'bobtail') {
+    ball('tail', 0, 1.68, -1.48, 0.23, 0.27, 0.25)
+    ball('tail', 0.1, 1.88, -1.57, 0.196, 0.207, 0.19)
+  } else {
+    const thickness = build === 'coon' ? 0.194 : build === 'siamese' ? 0.083 : 0.129
+    const tail = new T.CatmullRomCurve3(
+      [
+        [0, 1.58, -1.23],
+        [-0.13, 1.67, -1.63],
+        [-0.18, 2.02, -1.9],
+        [-0.14, 2.55, -1.99],
+        [0.05, 2.92, -2.05],
+        [0.36, 3.04, -2.08],
+        [0.57, 2.89, -2.07],
+      ].map((p) => vec(...p)),
+    )
+    add(new T.TubeGeometry(tail, 88, thickness, 24, false), 'tail')
+    ball('tail', 0.57, 2.89, -2.07, thickness, thickness, thickness)
+  }
   // Rounded cheeks, brow, muzzle and ears in head-local space.
   const skull = new T.SphereGeometry(1, 72, 48)
   const p = skull.attributes.position
@@ -229,7 +278,8 @@ export function makeCat(id) {
   skull.computeVertexNormals()
   add(skull, 'face', 0, 0, 0, true)
   ball('chin', 0, -0.335, 0.46, 0.212, 0.135, 0.158, true)
-  const eyes = []
+  const eyes = [],
+    lids = []
   for (const s of [-1, 1]) {
     const ear = loft([
       [0.19, 0.04, 0.04],
@@ -246,10 +296,30 @@ export function makeCat(id) {
       a.setZ(j, a.getZ(j) - y * 0.125)
     }
     ear.computeVertexNormals()
+    const earGroup = group(head, 0, 0.32 * (1 - desc.ears), 0)
+    earGroup.scale.y = desc.ears
+    earGroup.updateMatrix()
+    ear.applyMatrix4(earGroup.matrix)
     add(ear, 'ear', 0, 0, 0, true)
+    if (build === 'coon') {
+      for (let j = 0; j < 8; j++) {
+        const d = (j - 4) * 0.009
+        line(
+          earGroup,
+          desc.dark,
+          [
+            [s * (0.53 + d), 0.823, -0.096],
+            [s * (0.56 + d), 0.898, -0.097],
+            [s * (0.616 + d * 2), 1.024 - 0.01 * j, -0.153],
+          ],
+          0.006,
+          false,
+        )
+      }
+    }
     const pink = paint('#ed9987', 0.14, { fragment: 'col*=.71+.29*smoothstep(-1.,1.,P.y);' })
     const inset = mesh(
-      head,
+      earGroup,
       loft([
         [-0.21, 0, 0],
         [-0.163, 0.126, 0.041],
@@ -267,7 +337,7 @@ export function makeCat(id) {
     for (let j = 0; j < 10; j++) {
       const y = 0.43 + 0.19 * random()
       line(
-        head,
+        earGroup,
         '#ffe8c9',
         [
           [s * 0.345, y, 0.117],
@@ -283,6 +353,33 @@ export function makeCat(id) {
     eye.rotation.y = 0.24 * s
     eye.rotation.z = s * 0.118
     eyes.push(eye)
+    const lid = group(head, s * 0.258, 0.042, 0.483)
+    lid.rotation.copy(eye.rotation)
+    const arch = [
+      [-0.158, -0.017, 0.081],
+      [-0.086, 0.028, 0.093],
+      [0, 0.041, 0.092],
+      [0.086, 0.028, 0.083],
+      [0.158, -0.017, 0.065],
+    ]
+    line(lid, '#ca9872', arch, 0.026)
+    line(
+      lid,
+      '#211821',
+      arch.map(([x, y, z]) => [x, y - 0.006, z + 0.016]),
+      0.021,
+    )
+    line(
+      lid,
+      '#694340',
+      [
+        [s * 0.108, 0.008, 0.056],
+        [s * 0.167, 0.025, 0.052],
+        [s * 0.19, 0.055, 0.05],
+      ],
+      0.008,
+    )
+    lids.push(lid)
     function lens(mat, w, h, z) {
       const geo = new T.SphereGeometry(1, 40, 32)
       const p = geo.attributes.position
@@ -347,11 +444,12 @@ export function makeCat(id) {
       )
     }
   }
-  const nose = oval(head, paint('#cc7266', 0.16), 0, -0.156, 0.681, 0.096, 0.058, 0.053)
+  const snout = group(head)
+  const nose = oval(snout, paint('#cc7266', 0.16), 0, -0.156, 0.681, 0.096, 0.058, 0.053)
   nose.geometry = nose.geometry.clone()
   const nosePos = nose.geometry.attributes.position
   for (let i = 0; i < nosePos.count; i++) nosePos.setX(i, nosePos.getX(i) * (1 + 0.52 * nosePos.getY(i)))
-  for (const s of [-1, 1]) oval(head, '#784340', s * 0.06, -0.154, 0.724, 0.016, 0.01, 0.009)
+  for (const s of [-1, 1]) oval(snout, '#784340', s * 0.06, -0.154, 0.724, 0.016, 0.01, 0.009)
   line(
     head,
     '#8e5147',
@@ -364,29 +462,19 @@ export function makeCat(id) {
   )
   const skin = mergeGeometries(parts)
   const { position, normal, color } = skin.attributes
-  const field = mudField(position.array, desc.seed)
-  const dirt = new T.Data3DTexture(field.values, ...size)
-  dirt.format = T.RedFormat
-  dirt.minFilter = dirt.magFilter = T.LinearFilter
-  dirt.needsUpdate = true
-  const material = new T.ShaderMaterial({
-    vertexShader,
-    fragmentShader,
-    vertexColors: true,
-    side: T.DoubleSide,
-    uniforms: {
-      time: { value: 0 },
-      dirt: { value: dirt },
-      offset: { value: vec(...origin) },
-      ratio: { value: vec(...size.map((n) => scale / n)) },
-    },
-  })
+  const field = mudField(position.array, desc.seed, roll)
+  const material = coatMaterial(field)
+  const dirt = material.uniforms.dirt.value
+  beads(root, skin, material.uniforms)
+  skin.setAttribute('strand', new T.BufferAttribute(new Float32Array(position.count * 3), 3))
   const surface = mesh(root, skin, material)
   // Sample the surface by area to grow tapered guard hairs across every join.
   const idx = skin.index.array,
     verts = [],
     tints = [],
-    normals = []
+    normals = [],
+    strand = [],
+    heads = []
   const A = vec(),
     B = vec(),
     C = vec(),
@@ -420,7 +508,8 @@ export function makeCat(id) {
       blend(N, normal).normalize()
       blend(F, color).multiplyScalar(0.77 + 0.42 * random())
       const short = (P.z > 1.31 && P.y > 1.8) || (P.z > 0 && P.y > 2.42)
-      const len = (short ? 0.037 : 0.073) * (0.45 + random() * 0.83)
+      const mane = build === 'coon' && P.z > 0.56 && P.y > 1.3 && P.y < 2.1 ? 1.45 : 1
+      const len = (short ? 0.037 : 0.073 * desc.fluff * mane) * (0.45 + random() * 0.83)
       D.set(random() - 0.5, random() - 0.5, random() - 0.5)
         .cross(N)
         .normalize()
@@ -430,6 +519,9 @@ export function makeCat(id) {
       E.z -= P.y > 1 ? len * 0.52 : 0
       E.x += len * (random() - 0.5) * 0.51
       P.addScaledVector(N, -0.005)
+      const headPart = skin.attributes.headPart.getX(ia)
+      heads.push(headPart, headPart, headPart)
+      strand.push(0, 0, 0, 0, 0, 0, E.x, E.y, E.z)
       verts.push(
         P.x + D.x,
         P.y + D.y,
@@ -450,6 +542,12 @@ export function makeCat(id) {
   const fur = new T.BufferGeometry()
   for (const [name, data] of Object.entries({ position: verts, normal: normals, color: tints }))
     fur.setAttribute(name, new T.Float32BufferAttribute(data, 3))
+  fur.setAttribute('strand', new T.Float32BufferAttribute(strand, 3))
+  fur.setAttribute('headPart', new T.Float32BufferAttribute(heads, 1))
   mesh(root, fur, material)
-  return { root, surface, field, dirt, eyes }
+  // Only test the skin for impacts, not every strand of hair.
+  skin.boundsTree = new MeshBVH(skin)
+  surface.raycast = acceleratedRaycast
+  const react = reactions(desc, head, eyes, lids, snout, material.uniforms)
+  return { root, surface, field, dirt, react, eyes }
 }

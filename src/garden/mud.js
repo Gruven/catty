@@ -9,8 +9,24 @@ function index(x, y, z) {
   return x + y * w + z * stride
 }
 
-export function mudField(positions, seed = 1) {
-  const values = new Uint8Array(stride * d)
+export const FOAM = 0,
+  JET = 1,
+  SHOWER = 2,
+  DRYER = 3,
+  TURN = 4
+export const tools = [
+  { radius: 0.79, rate: 6 },
+  { radius: 0.424, rate: 5.7 },
+  { radius: 0.69, rate: 2.45 },
+  { radius: 0.84, rate: 3.8 },
+]
+export function mudField(positions, seed = 1, random = Math.random) {
+  // Keep the remaining dirt in float precision so 1/10 speed doesn't
+  // round to zero (or a whole byte) on high refresh rate displays.
+  const baseline = new Uint8Array(stride * d)
+  const spread = new Uint8Array(baseline.length)
+  const remaining = new Float32Array(baseline.length)
+  const values = new Uint8Array(4 * baseline.length)
   const exposed = new Set()
   const views = Array.from({ length: 5 }, () => new Map())
   // Count outer surface cells once. Internal joins and soles do not count.
@@ -25,9 +41,11 @@ export function mudField(positions, seed = 1) {
     })
   }
   for (const v of views) for (const cell of v.values()) exposed.add(cell.id)
-  const counted = new Uint8Array(values.length)
+  const counted = new Uint8Array(baseline.length)
   let total = 0,
-    left = 0
+    left = 0,
+    bubbles = 0,
+    moisture = 0
   for (let k = 0; k < d; k++)
     for (let j = 0; j < h; j++)
       for (let i = 0; i < w; i++) {
@@ -38,49 +56,98 @@ export function mudField(positions, seed = 1) {
           Math.sin(6 * x + 2 * y + seed) * Math.cos(5 * y - 3 * z) +
           0.61 * Math.sin(z * 8 + 3 * x + seed) * Math.sin(7 * y + x)
         const grit = 0.32 * Math.sin(x * 17 + y * 21 - z * 3) + 0.21 * Math.sin(y * 31 + z * 25 + x * 5)
-        let mud = Math.min(1, Math.max(0, 0.66 + n * 0.84 + grit))
-        // Keep eyes, muzzle and inner ears clear.
-        if ((z > 1.38 && y > 1.86) || (z > 0.78 && y > 2.65)) mud = 0
+        const mud = Math.min(1, Math.max(0, 0.66 + n * 0.84 + grit))
         const id = index(i, j, k)
-        values[id] = Math.round(255 * mud)
-        if (exposed.has(id)) {
-          total += values[id]
-          counted[id] = 1
-        }
+        const face = (z > 1.38 && y > 1.86) || (z > 0.78 && y > 2.65)
+        if (!face) baseline[id] = Math.round(255 * mud)
+        // Grow patches across the coat rather than tinting every clean spot at once.
+        const wave = 0.5 + 0.24 * Math.cos(4 * x - 3 * z + seed) + 0.26 * Math.sin(6 * y + z + 2 * x)
+        spread[id] = Math.round(255 * (face ? 0.52 + 0.48 * wave : wave))
       }
-  left = total
-  function wash(point, radius, power) {
-    if (!left || power <= 0) return
+  for (const id of exposed) counted[id] = 1
+  const capacity = 255 * exposed.size
+  function reset() {
+    // Every new bath adds a random amount to the original coat, up to 100%.
+    const level = Math.min(1, Math.floor(random() * 101) / 100)
+    total = moisture = bubbles = 0
+    values.fill(0)
+    for (let id = 0; id < baseline.length; id++) {
+      const amount = Math.min(1, Math.max(0, (level - (0.8 * spread[id]) / 255) * 5))
+      const load = Math.round(baseline[id] + (255 - baseline[id]) * amount)
+      remaining[id] = values[id * 4] = load
+      if (counted[id]) total += load
+    }
+    left = total
+  }
+  reset()
+  function clear(channel) {
+    for (let i = channel; i < values.length; i += 4) values[i] = 0
+  }
+  function apply(point, mode, seconds) {
+    if (seconds <= 0 || !tools[mode] || (!left && !bubbles && !moisture)) return
+    const { radius, rate } = tools[mode]
     const [x, y, z] = origin.map((a, i) => (a + point[i]) * scale - 0.5)
     const r = radius * scale
+    const rinsing = mode === JET || mode === SHOWER
+    const before = moisture
     for (let k = Math.max(0, Math.floor(z - r)); k <= Math.min(d - 1, z + r); k++)
       for (let j = Math.max(0, Math.floor(y - r)); j <= Math.min(h - 1, y + r); j++)
         for (let i = Math.max(0, Math.floor(x - r)); i <= Math.min(w - 1, x + r); i++) {
-          const id = index(i, j, k)
-          if (!values[id]) continue
+          const id = index(i, j, k),
+            offset = id * 4
           const f = 1 - ((x - i) ** 2 + (y - j) ** 2 + (z - k) ** 2) / (r * r)
           if (f <= 0) continue
-          const delta = Math.min(values[id], Math.ceil(power * 255 * Math.min(1, f * 1.65)))
-          values[id] -= delta
-          if (counted[id]) left -= delta
+          const power = 255 * seconds * rate * Math.min(1, f * 1.65)
+          const dirt = remaining[id],
+            suds = values[offset + 1],
+            wet = values[offset + 2]
+          if (mode === FOAM) {
+            values[offset + 1] = Math.min(255, suds + Math.ceil(power))
+          } else if (rinsing) {
+            remaining[id] = Math.max(0, dirt - power * (suds ? 1 : 0.1))
+            values[offset] = Math.round(remaining[id])
+            // Keep a film of soap until the last of the treated dirt is lifted.
+            if (suds) values[offset + 1] = Math.max(remaining[id] > 0 ? 1 : 0, suds - Math.ceil(power))
+            values[offset + 2] = Math.min(255, wet + Math.ceil(power * 2))
+          } else {
+            values[offset + 2] = Math.max(0, wet - Math.ceil(power))
+          }
+          if (counted[id]) {
+            left += remaining[id] - dirt
+            bubbles += values[offset + 1] - suds
+            moisture += values[offset + 2] - wet
+          }
         }
-    // A little runoff clears the last flecks between the legs and toes.
-    if (left <= total * 0.055) {
+    // Clear residual flecks around toes and between limbs at the end of each pass.
+    if (rinsing && left !== 0 && left <= total * 0.055) {
       left = 0
-      values.fill(0)
+      remaining.fill(0)
+      clear(0)
     }
-  }
-  const initial = values.slice()
-  function reset() {
-    values.set(initial)
-    left = total
+    if (rinsing && !left && bubbles && bubbles <= capacity * 0.018) {
+      bubbles = 0
+      clear(1)
+    }
+    if (mode === DRYER && before > moisture && moisture <= capacity * 0.042) {
+      moisture = 0
+      clear(2)
+    }
   }
   return {
     values,
-    wash,
+    apply,
     reset,
     get percent() {
       return left ? Math.max(left < total ? 1 : 0, Math.floor((100 * (total - left)) / (0.945 * total))) : 100
+    },
+    get foam() {
+      return Math.ceil((100 * bubbles) / capacity)
+    },
+    get wet() {
+      return Math.ceil((100 * moisture) / capacity)
+    },
+    get done() {
+      return !left && !bubbles && !moisture
     },
   }
 }

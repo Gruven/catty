@@ -33,7 +33,10 @@ export function prepareAudio() {
 
 export function toggle() {
   enabled = !enabled
-  if (!enabled) stopToolSound()
+  if (!enabled) {
+    stopToolSound()
+    stopVoice()
+  }
   if (output) output.gain.setTargetAtTime(enabled ? 1 : 0, context.currentTime, 0.006)
   if (enabled) tone(689, 0.109)
 }
@@ -103,4 +106,46 @@ export function tone(freq, duration, delay = 0, to = freq * 1.15) {
 export function chime(win) {
   const notes = win ? [523, 659, 784, 1046, 1318] : [716, 941]
   notes.forEach((f, i) => tone(f, 0.315, i * 0.102, f))
+}
+
+// Voices have their own channel so that the water can continue under a meow.
+const voices = new Map()
+let speaking
+export function stopVoice() {
+  if (speaking?.source) {
+    const now = context.currentTime
+    speaking.gain.gain.setTargetAtTime(0, now, 0.019)
+    speaking.source.stop(now + 0.1)
+  }
+  speaking = null
+}
+export async function playVoice(url, rate = 1) {
+  if (!enabled) return
+  prepareAudio()
+  if (!output) return
+  stopVoice()
+  const token = {}
+  speaking = token
+  if (!voices.has(url)) {
+    voices.set(
+      url,
+      fetch(url)
+        .then((r) => r.arrayBuffer())
+        .then((data) => context.decodeAudioData(data))
+        .catch(() => null),
+    )
+  }
+  const buffer = await voices.get(url)
+  if (!enabled || !buffer || token !== speaking) return
+  const source = context.createBufferSource(),
+    gain = context.createGain()
+  source.buffer = buffer
+  source.playbackRate.value = rate
+  gain.gain.value = 0.39
+  source.connect(gain).connect(output)
+  source.start()
+  Object.assign(token, { source, gain })
+  source.onended = () => {
+    if (speaking === token) speaking = null
+  }
 }

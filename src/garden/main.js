@@ -4,7 +4,10 @@ import { gardenView } from './garden'
 import { hose } from './hose'
 import { vec } from '../model'
 import { playToolSound, stopToolSound, prepareAudio, chime, toggle, enabled, tone } from '../audio'
-import { SHOWER, catNavigation } from '../care'
+import { SPONGE, SHOWER as WATER_SOUND, DRYER as FAN_SOUND, catNavigation } from '../care'
+import { FOAM, JET, SHOWER, DRYER, TURN } from './mud'
+import { voice, quiet } from './voices'
+const sounds = [SPONGE, WATER_SOUND, WATER_SOUND, FAN_SOUND]
 
 const $ = (s) => document.querySelector(s)
 const canvas = $('canvas'),
@@ -19,6 +22,7 @@ let fence
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(36, 1, 0.05, 60)
 const ray = new T.Raycaster()
+ray.firstHitOnly = true
 const target = vec(0, 1.52, 0),
   aim = vec(),
   mouse = new T.Vector2()
@@ -37,7 +41,7 @@ let spraying = false,
   rotating = false,
   previous,
   spacing,
-  score = -1,
+  completed = false,
   oldTime = 0
 const background = gardenView(renderer, camera, scene)
 const spray = hose(scene, camera)
@@ -64,60 +68,82 @@ function stop() {
   spraying = rotating = false
   stopToolSound()
 }
+function guidance() {
+  const field = cat.field
+  if (completed) return 'Чисто и сухо! Выбери другого котика'
+  if (mode === TURN) return 'Веди пальцем, чтобы повернуть котика'
+  if (field.percent === 100 && field.foam === 0)
+    return mode === DRYER ? 'Высуши мокрую шерсть со всех сторон' : 'Теперь высуши котика феном'
+  if (mode === DRYER)
+    return field.percent === 100 ? 'Сначала смой пену водой' : 'На шёрстке ещё осталась грязь'
+  if (mode === FOAM)
+    return field.foam > 75
+      ? 'Теперь смой пену водой'
+      : field.foam > 22
+        ? 'Поверни котика и намыль другой бок'
+        : 'Покрой котика пеной'
+  if (field.percent === 100) return 'Смой остатки пены'
+  if (!field.foam) return 'С пеной в 10 раз быстрее'
+  return field.percent > 35 ? 'Поверни котика, чтобы найти грязь' : 'Смывай пену вместе с грязью'
+}
 function select(i) {
   stop()
   mode = i
   modes.forEach((b, k) => b.setAttribute('aria-pressed', String(i === k)))
-  canvas.style.cursor = i === 2 ? 'grab' : 'crosshair'
-  if (score !== 100)
-    hint(
-      [
-        'Удерживай, чтобы поливать котика',
-        'Широкий душ для больших пятен',
-        'Веди пальцем, чтобы повернуть котика',
-      ][i],
-    )
+  canvas.style.cursor = i === TURN ? 'grab' : 'crosshair'
+  hint(guidance())
 }
-function update() {
-  const changed = score !== -1
-  if (cat.field.percent === score) return
-  score = cat.field.percent
-  $('output').textContent = score + '%'
-  $('.meter div').style.width = score + '%'
-  if (!changed || score === 100) {
-    navigation = catNavigation(
-      cats.map((_, i) => ({ done: animals[i]?.field.percent === 100 })),
-      index,
-    )
-    $('#next').setAttribute('aria-label', 'Следующий котик — ' + cats[navigation.next].name)
-    $('#prev').setAttribute('aria-label', 'Предыдущий котик — ' + cats[navigation.previous].name)
-  }
+const indicators = ['foam', 'clean', 'wet'].map((id) => ({
+  output: $('#' + id + ' output'),
+  bar: $('#' + id + ' .meter div'),
+}))
+function update(switched = false) {
+  const { field } = cat
+  const wasDone = completed
+  completed = field.done
+  const readings = [field.foam, field.percent, field.wet]
+  indicators.forEach(({ output, bar }, i) => {
+    const text = readings[i] + '%'
+    if (output.textContent === text) return
+    output.textContent = text
+    bar.style.width = text
+  })
+  const message = guidance()
+  if ($('#hint').textContent !== message) hint(message)
+  if (!switched && completed === wasDone) return
+  navigation = catNavigation(
+    cats.map((_, i) => ({ done: !!animals[i]?.field.done })),
+    index,
+  )
+  $('#next').setAttribute('aria-label', 'Следующий котик — ' + cats[navigation.next].name)
+  $('#prev').setAttribute('aria-label', 'Предыдущий котик — ' + cats[navigation.previous].name)
   $('.cats').classList.toggle('won', navigation.highlight)
-  $('footer').classList.toggle('won', score === 100)
-  if (score === 100) {
+  $('footer').classList.toggle('won', completed)
+  if (completed) {
     stop()
-    if (changed) chime(true)
-    hint('Чисто! Выбери другого котика')
-    if (navigation.finished) {
-      $('#victory').showModal()
-    }
-  } else if (score > 0) hint(score > 35 ? 'Поверни котика, чтобы найти грязь' : '')
+    if (!switched) chime(true)
+    if (navigation.finished) $('#victory').showModal()
+  }
 }
 function show(i) {
+  quiet()
   stop()
-  if (cat) scene.remove(cat.root)
+  if (cat) {
+    cat.mode = mode
+    scene.remove(cat.root)
+  }
   index = (i + cats.length) % cats.length
   cat = animals[index] ??= makeCat(index)
   scene.add(cat.root)
   $('.cats strong').textContent = cats[index].name
+  $('.cats small').textContent = cats[index].breed
   angle = -0.91
   pitch = 0.219
   turn = 0
   zoom = 1
   positionCamera()
-  score = -1
-  select(0)
-  update()
+  select(cat.mode ?? FOAM)
+  update(true)
 }
 $('#prev').onclick = () => show(navigation.previous)
 $('#next').onclick = () => show(navigation.next)
@@ -130,16 +156,18 @@ $('#victory').addEventListener('cancel', () => hint('Все котики чис�
 $('#again').onclick = () => {
   $('#victory').close()
   for (const a of animals) {
+    a.mode = FOAM
     a.field.reset()
     a.dirt.needsUpdate = true
   }
+  mode = FOAM
   show(0)
 }
 $('#sound').onclick = () => {
   toggle()
   $('#sound').setAttribute('aria-label', enabled ? 'Выключить звук' : 'Включить звук')
   $('#waves').setAttribute('d', enabled ? 'M16 9q2 3 0 6M19 6q5 6 0 12' : 'M16 10l5 5M21 10l-5 5')
-  if (spraying && enabled) playToolSound(SHOWER)
+  if (spraying && enabled) playToolSound(sounds[mode])
 }
 modes.forEach(
   (button, i) =>
@@ -157,7 +185,7 @@ window.addEventListener('keydown', (e) => {
   if ($('dialog[open]')) return
   if (e.key === 'ArrowLeft') spin(-1)
   if (e.key === 'ArrowRight') spin(1)
-  if (['1', '2', '3'].includes(e.key)) select(+e.key - 1)
+  if (['1', '2', '3', '4', '5'].includes(e.key)) select(+e.key - 1)
 })
 function gesture() {
   const [a, b] = pointers.values()
@@ -177,12 +205,12 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId)
   pointers.set(e.pointerId, pointer(e))
   gesture()
-  rotating = mode === 2 || pointers.size === 2 || e.button !== 0 || score === 100
+  rotating = mode === TURN || pointers.size === 2 || e.button !== 0 || completed
   spraying = !rotating
   if (spraying) {
     pointAt(e)
     prepareAudio()
-    playToolSound(SHOWER)
+    playToolSound(sounds[mode])
     wash(0.095)
   } else stopToolSound()
 }
@@ -218,9 +246,15 @@ canvas.addEventListener(
   { passive: false },
 )
 window.addEventListener('resize', resize)
-window.addEventListener('blur', stop)
+window.addEventListener('blur', () => {
+  stop()
+  quiet()
+})
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) stop()
+  if (document.hidden) {
+    stop()
+    quiet()
+  }
 })
 function wash(dt) {
   ray.setFromCamera(mouse, camera)
@@ -232,7 +266,10 @@ function wash(dt) {
   }
   aim.copy(hit.point)
   const p = cat.root.worldToLocal(hit.point)
-  cat.field.wash(p.toArray(), mode === 1 ? 0.69 : 0.424, dt * (mode === 1 ? 2.45 : 5.7))
+  const time = performance.now() / 1000
+  cat.field.apply(p.toArray(), mode, dt)
+  const face = cat.react.contact(p, time, mode)
+  voice(cat, cats[index], time, mode, face)
   cat.dirt.needsUpdate = true
   update()
 }
@@ -250,10 +287,8 @@ function frame(ms) {
   positionCamera()
   if (spraying) wash(dt)
   else aim.set(0, 0.94, 0)
-  cat.surface.material.uniforms.time.value = ms / 1000
-  const blink = clamp(Math.abs(((ms / 1000) % 5.2) - 4.8) * 11, 0.045, 1)
-  for (const eye of cat.eyes) eye.scale.y = blink
-  spray(ms / 1000, aim, mode === 1, spraying, mode !== 2 && score < 100 && !rotating, mouse.x)
+  cat.react.frame(ms / 1000, dt, canvas.height)
+  spray(ms / 1000, aim, mode, spraying, mode !== TURN && !completed && !rotating, mouse.x)
   background()
   renderer.render(scene, camera)
   $('#load')?.remove()
